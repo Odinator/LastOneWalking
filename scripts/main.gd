@@ -44,7 +44,7 @@ func _ready() -> void:
 	if server:
 		_start_server(int(args.get("port", Network.config.port)))
 	elif args.has("solo"):
-		_start_solo(int(args["solo"]) if str(args["solo"]).is_valid_int() else -1)
+		_start_solo(solo_bots(args))
 	elif args.has("connect"):
 		var target: PackedStringArray = str(args["connect"]).rsplit(":", true, 1)
 		_join(target[0], int(target[1]) if target.size() > 1 else Network.config.port)
@@ -54,6 +54,12 @@ func wants_server() -> bool:
 	if args.has("connect"):
 		return false
 	return args.has("server") or OS.has_feature("dedicated_server") or DisplayServer.get_name() == "headless"
+
+
+## Bot count asked for by "--solo=N"; -1 (use WalkConfig.solo_bot_count) for "--solo" alone or a bad value.
+static func solo_bots(parsed_args: Dictionary) -> int:
+	var value := str(parsed_args.get("solo", ""))
+	return maxi(int(value), 0) if value.is_valid_int() else -1
 
 
 ## "--key=value" -> {key: value}; "--flag" -> {flag: ""}.
