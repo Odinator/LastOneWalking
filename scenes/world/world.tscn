@@ -1,20 +1,11 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1_world"]
-[ext_resource type="Script" path="res://scripts/vehicle/vehicle_convoy.gd" id="2_convoy"]
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
-size = Vector3(200, 1, 400)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ground"]
-albedo_color = Color(0.35, 0.42, 0.3, 1)
-
-[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
-material = SubResource("StandardMaterial3D_ground")
-size = Vector2(200, 400)
+[ext_resource type="Script" path="res://scripts/world/road_map.gd" id="2_road"]
+[ext_resource type="Script" path="res://scripts/vehicle/vehicle_convoy.gd" id="3_convoy"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_stripe"]
-size = Vector3(14, 0.02, 0.3)
+size = Vector3(16, 0.02, 0.3)
 
 [node name="World" type="Node3D"]
 script = ExtResource("1_world")
@@ -24,15 +15,7 @@ transform = Transform3D(1, 0, 0, 0, 0.707107, 0.707107, 0, -0.707107, 0.707107, 
 shadow_enabled = true
 
 [node name="Map" type="Node3D" parent="."]
-
-[node name="Ground" type="StaticBody3D" parent="Map"]
-
-[node name="Collision" type="CollisionShape3D" parent="Map/Ground"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
-shape = SubResource("BoxShape3D_ground")
-
-[node name="Mesh" type="MeshInstance3D" parent="Map/Ground"]
-mesh = SubResource("PlaneMesh_ground")
+script = ExtResource("2_road")
 
 [node name="StartLine" type="Marker3D" parent="."]
 
@@ -46,7 +29,7 @@ mesh = SubResource("BoxMesh_stripe")
 spawn_path = NodePath("../Walkers")
 
 [node name="Convoy" type="Node3D" parent="."]
-script = ExtResource("2_convoy")
+script = ExtResource("3_convoy")
 
 [node name="Vehicles" type="Node3D" parent="Convoy"]
 

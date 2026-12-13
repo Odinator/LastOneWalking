@@ -24,3 +24,8 @@ Godot 4.3 project, ENet, authoritative dedicated server. Up to 64 players (`Walk
 ## Rules
 - Clients send inputs only. Game state changes run where `Network.is_server()` is true.
 - Something that kills a player calls `MatchEvents.report_elimination`; it never frees the walker directly unless the player left.
+
+## Test map
+- `scripts/world/road_map.gd` (`RoadMap`, node `World/Map`): builds ground, road surface and alternating barricades at load from `CONTROL_POINTS` (curved centreline) and the `Road` group in `WalkConfig`.
+- Server query: `World.is_on_road(pos)` (also `RoadMap.distance_from_centerline`, `progress_at`, `point_at`, `road_length`). Off-road = further than `road_width / 2` from the centreline.
+- The start grid sits on the road at `StartLine` (origin, walkers face -Z).
