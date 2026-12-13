@@ -4,7 +4,6 @@ extends Node3D
 ## Must exist at /root/Main/World on server and clients before peers connect (see main.gd).
 
 const WALKER_SCENE := preload("res://scenes/walker/walker.tscn")
-const CAMERA_OFFSET := Vector3(0, 8, 8)
 
 @export var config: WalkConfig = preload("res://config/walk_config.tres")
 
@@ -14,7 +13,6 @@ var _slots := {}  # peer_id -> start slot index
 @onready var spawner: MultiplayerSpawner = $WalkerSpawner
 @onready var start_line: Marker3D = $StartLine
 @onready var map: RoadMap = $Map
-@onready var camera: Camera3D = $Camera
 
 
 func _ready() -> void:
@@ -70,13 +68,3 @@ func _spawn_walker(data: Dictionary) -> Node:
 	var walker: Walker = WALKER_SCENE.instantiate()
 	walker.setup(data["peer_id"], data["position"])
 	return walker
-
-
-# Placeholder follow camera for the local walker; NM-2312 owns the real third-person camera.
-func _process(_delta: float) -> void:
-	if not Network.is_client():
-		return
-	var walker := get_walker(multiplayer.get_unique_id())
-	if walker:
-		camera.global_position = walker.global_position + CAMERA_OFFSET
-		camera.look_at(walker.global_position + Vector3.UP)

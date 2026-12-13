@@ -20,8 +20,22 @@ extends Resource
 @export_group("Stride")
 ## Seconds one foot press keeps the walker moving.
 @export var stride_duration: float = 2.0
-## Metres covered by one stride (about 3-4 steps).
+## Metres covered by one stride (about 3-4 steps). This is the stride length.
 @export var stride_distance: float = 2.8
+## Seconds before a stride ends in which a press of the other foot continues it smoothly. Earlier
+## presses are ignored, so mashing both keys does not stack strides.
+@export var timing_window: float = 1.0
+## Seconds after a stride ends with no press of the other foot. The walker slows to late_speed_factor
+## and can still recover with the other foot; after that they stumble.
+@export var late_grace: float = 1.0
+## Fraction of stride speed while late (window missed, not yet stumbled).
+@export_range(0.0, 1.0) var late_speed_factor: float = 0.4
+## Seconds a stumbling walker stands still and ignores foot presses.
+@export var stumble_duration: float = 1.5
+
+@export_group("Controls")
+## Radians the aim turns per pixel of mouse movement.
+@export var mouse_sensitivity: float = 0.003
 
 @export_group("Road")
 ## Full width of the road in metres. Standing further than half of this from the centreline is off-road.

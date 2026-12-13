@@ -1,7 +1,8 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/walker/walker.gd" id="1_walker"]
 [ext_resource type="Script" path="res://scripts/walker/walker_input.gd" id="2_input"]
+[ext_resource type="Script" path="res://scripts/walker/third_person_camera.gd" id="3_camera"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.35
@@ -24,6 +25,12 @@ properties/1/replication_mode = 1
 properties/2/path = NodePath(".:is_walking")
 properties/2/spawn = true
 properties/2/replication_mode = 2
+properties/3/path = NodePath(".:stride_phase")
+properties/3/spawn = true
+properties/3/replication_mode = 2
+properties/4/path = NodePath(".:last_foot")
+properties/4/spawn = true
+properties/4/replication_mode = 2
 
 [node name="Walker" type="CharacterBody3D"]
 script = ExtResource("1_walker")
@@ -51,3 +58,7 @@ replication_config = SubResource("SceneReplicationConfig_state")
 
 [node name="WalkerInput" type="Node" parent="."]
 script = ExtResource("2_input")
+
+[node name="Camera" type="Camera3D" parent="."]
+top_level = true
+script = ExtResource("3_camera")
