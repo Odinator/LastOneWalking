@@ -16,6 +16,9 @@ Godot 4.3 project, ENet, authoritative dedicated server. Up to 64 players (`Walk
 - `scenes/world/world.tscn` + `scripts/world/world.gd`: `Map` (placeholder ground), `StartLine` start grid, `Walkers` + `WalkerSpawner` (custom spawn function, data `{peer_id, position}`).
 - `scenes/walker/walker.tscn`: `Walker` (server moves it; `StateSync` replicates `sync_position`, `sync_yaw`, `is_walking`; clients smooth toward them) and `WalkerInput` (authority = owning peer; RPCs `submit_aim(Vector2)` and `submit_foot(Foot)` to the server).
 
+## Vehicles
+- `Convoy` in `world.tscn` (`scripts/vehicle/vehicle_convoy.gd`) spawns `config.vehicle_count` vehicles on the server via `VehicleSpawner`. It records the pack centre's path as a trail and holds vehicle i at `vehicle_follow_distance + i * vehicle_spacing` metres behind along that trail. `Vehicle` (`scenes/vehicle/vehicle.tscn`) replicates `sync_position` / `sync_yaw`; clients interpolate. Tunables: `Vehicles` group in `WalkConfig`.
+
 ## Rules
 - Clients send inputs only. Game state changes run where `Network.is_server()` is true.
 - Something that kills a player calls `MatchEvents.report_elimination`; it never frees the walker directly unless the player left.
