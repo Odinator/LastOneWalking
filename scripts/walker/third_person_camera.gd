@@ -98,12 +98,12 @@ static func spectate_hint(peer_id: int) -> String:
 	return "Spectating P%d - Q/E: switch player" % peer_id
 
 
-## Walker to spectate among the living `alive` peer ids (ascending): keeps `current` if it is still
+## Walker to spectate among the living `alive` peer ids (ascending): keeps `current_id` if it is still
 ## alive, otherwise the first one; `step` moves to the previous (-1) or next (+1), wrapping. 0 if none.
-static func pick_spectated(alive: Array, current: int, step: int) -> int:
+static func pick_spectated(alive: Array, current_id: int, step: int) -> int:
 	if alive.is_empty():
 		return 0
-	var index := alive.find(current)
+	var index := alive.find(current_id)
 	if index < 0:
 		return alive[0]
 	return alive[posmod(index + step, alive.size())]
