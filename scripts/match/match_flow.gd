@@ -1,7 +1,7 @@
 class_name MatchFlow
 extends Node
 ## Match flow (node World/MatchFlow): LOBBY -> COUNTDOWN -> WALKING -> WIN_SCREEN -> LOBBY.
-## The server owns the state: players mark themselves ready (key R, request_ready RPC), the countdown
+## The server owns the state: players mark themselves ready (key R, request_set_ready RPC), the countdown
 ## starts once everyone is ready (at least config.min_players_to_start), walking starts when it ends,
 ## and the match ends when one walker is left (rules in MatchRules). The state is pushed to every
 ## client, which shows it in MatchHud. Walkers that join while a match runs wait for the next lobby.
@@ -50,11 +50,11 @@ func on_walker_spawned(walker: Walker) -> void:
 
 ## Client: mark yourself ready (or not).
 func set_ready(value: bool) -> void:
-	request_ready.rpc_id(1, value)
+	request_set_ready.rpc_id(1, value)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func request_ready(value: bool) -> void:
+func request_set_ready(value: bool) -> void:
 	if not Network.is_server() or state != State.LOBBY:
 		return
 	var sender := multiplayer.get_remote_sender_id()
