@@ -1,6 +1,7 @@
 extends Node3D
 ## Match world. The server spawns one walker per joined player on the start grid behind StartLine and
-## despawns it when the player leaves; WalkerSpawner replicates both to every client.
+## despawns it when the player leaves; WalkerSpawner replicates both to every client. A walker that is
+## eliminated while still connected (stop timer, off-road) stays as a body and its player spectates.
 ## Must exist at /root/Main/World on server and clients before peers connect (see main.gd).
 
 const WALKER_SCENE := preload("res://scenes/walker/walker.tscn")
@@ -13,6 +14,7 @@ var _slots := {}  # peer_id -> start slot index
 @onready var spawner: MultiplayerSpawner = $WalkerSpawner
 @onready var start_line: Marker3D = $StartLine
 @onready var map: RoadMap = $Map
+@onready var elimination_watch: EliminationWatch = $EliminationWatch
 
 
 func _ready() -> void:
@@ -21,6 +23,7 @@ func _ready() -> void:
 	# Network only emits these on the server.
 	Network.player_joined.connect(_on_player_joined)
 	Network.player_left.connect(_on_player_left)
+	MatchEvents.player_eliminated.connect(_on_player_eliminated)
 
 
 ## Server-side off-road check: true while the position is within the road bounds.
@@ -47,6 +50,12 @@ func _on_player_joined(peer_id: int) -> void:
 		return
 	_slots[peer_id] = slot
 	spawner.spawn({"peer_id": peer_id, "position": start_slot_position(slot)})
+
+
+func _on_player_eliminated(peer_id: int, reason: int) -> void:
+	var walker := get_walker(peer_id)
+	if walker:
+		walker.eliminate(reason)
 
 
 func _on_player_left(peer_id: int, _reason: int) -> void:
