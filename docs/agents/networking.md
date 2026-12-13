@@ -14,7 +14,9 @@ Godot 4.3 project, ENet, authoritative dedicated server. Up to 64 players (`Walk
 - `scripts/match/match_events.gd` (autoload `MatchEvents`): `report_elimination(peer_id, reason)` and the `player_eliminated(peer_id, reason)` signal; `Reason` = DISCONNECT, QUIT, STOP_TIMEOUT. Reported once per player, server only.
 - `scenes/main.tscn` + `scripts/main.gd`: launch mode, join menu. `World` lives at `/root/Main/World` on every peer; clients load it before connecting.
 - `scenes/world/world.tscn` + `scripts/world/world.gd`: `Map` (placeholder ground), `StartLine` start grid, `Walkers` + `WalkerSpawner` (custom spawn function, data `{peer_id, position}`).
-- `scenes/walker/walker.tscn`: `Walker` (server moves it; `StateSync` replicates `sync_position`, `sync_yaw`, `is_walking`; clients smooth toward them) and `WalkerInput` (authority = owning peer; RPCs `submit_aim(Vector2)` and `submit_foot(Foot)` to the server).
+- `scenes/walker/walker.tscn`: `Walker` (server moves it; `StateSync` replicates `sync_position`, `sync_yaw`, `is_walking`, `stride_phase`, `last_foot`; clients smooth toward them), `WalkerInput` (authority = owning peer; captured-mouse aim; RPCs `submit_aim(Vector2)` and `submit_foot(Foot)` to the server) and `Camera` (`third_person_camera.gd`, local player only, with the stride hint).
+- `scripts/walker/stride_rhythm.gd` (`StrideRhythm`): server-side Q/E stride state (IDLE, STRIDING, LATE, STUMBLING), pure logic driven by `Walker`. Server signals `Walker.foot_pressed(foot)` and `Walker.stumbled`.
+- Unit tests: `godot --headless --path . -s res://tests/stride_rhythm_test.gd` (exit 0 = pass).
 
 ## Rules
 - Clients send inputs only. Game state changes run where `Network.is_server()` is true.

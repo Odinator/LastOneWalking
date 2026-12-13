@@ -22,6 +22,7 @@ var _joined := {}
 var _eliminated := {}
 var _foot := 0
 var _next_press := 0.0
+var _presses := 0
 var _all_moved_at := -1.0
 var _finished := false
 
@@ -87,7 +88,14 @@ func _client_tick(walkers: Node) -> void:
 	if _elapsed >= _next_press:
 		input.press_foot(_foot)
 		_foot = 1 - _foot
-		_next_press = _elapsed + Network.config.stride_duration * 0.75
+		# Strides chain back to back, so each press lands in the middle of the timing window before the
+		# current stride ends: first gap stride - window/2, then one press per stride_duration.
+		var config := Network.config
+		_presses += 1
+		if _presses == 1:
+			_next_press = _elapsed + config.stride_duration - config.timing_window * 0.5
+		else:
+			_next_press += config.stride_duration
 
 	var others_moved := _moved.keys().filter(func(peer_id: int) -> bool: return peer_id != me).size()
 	if _all_moved_at < 0.0 and _moved.has(me) and others_moved >= expect_peers - 1:
