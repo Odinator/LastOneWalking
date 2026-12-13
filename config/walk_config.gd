@@ -37,6 +37,18 @@ extends Resource
 ## Radians the aim turns per pixel of mouse movement.
 @export var mouse_sensitivity: float = 0.003
 
+@export_group("Road")
+## Full width of the road in metres. Standing further than half of this from the centreline is off-road.
+@export var road_width: float = 16.0
+## Metres between sampled centreline points (mesh resolution and off-road query precision).
+@export var road_sample_step: float = 2.0
+## Metres between barricades along the road.
+@export var barricade_interval: float = 40.0
+## Distance along the road of the first barricade.
+@export var barricade_first: float = 50.0
+## Length of one barricade across the road. It sits flush with one side, alternating sides.
+@export var barricade_length: float = 8.0
+
 @export_group("Vehicles")
 ## Military vehicles in the convoy behind the pack.
 @export var vehicle_count: int = 2
