@@ -34,6 +34,7 @@ func _initialize() -> void:
 		"test_fatigue_builds_and_shortens_stride_and_window",
 		"test_fixed_interval_macro_eventually_stumbles",
 		"test_fatigue_config_and_hud_text",
+		"test_reset_exertion_clears_lobby_fatigue",
 	]:
 		_current = test
 		_current_failed = false
@@ -311,3 +312,16 @@ func test_fatigue_config_and_hud_text() -> void:
 		_check(property in shared, "walk_config.tres lacks %s" % property)
 	var camera_script := load("res://scripts/walker/third_person_camera.gd")
 	_check(camera_script.stamina_text(0.5, 0.25) == "Stamina 50%   Fatigue 25%", "stamina HUD text")
+
+
+func test_reset_exertion_clears_lobby_fatigue() -> void:
+	var rhythm := StrideRhythm.new(_tiring_config())
+	rhythm.press(LEFT)
+	rhythm.advance(300.0)
+	_check(rhythm.fatigue > 0.0, "fatigue should build over 300 s")
+	rhythm.reset_exertion()
+	_check(rhythm.fatigue == 0.0, "reset_exertion should clear fatigue")
+	_check(rhythm.stamina == 1.0, "reset_exertion should refill stamina")
+	_check(rhythm.elapsed == 0.0, "reset_exertion should clear elapsed match time")
+	var flow_source := FileAccess.get_file_as_string("res://scripts/match/match_flow.gd")
+	_check(flow_source.contains("rhythm.reset_exertion()"), "MatchFlow._start_walking should reset each walker's exertion")

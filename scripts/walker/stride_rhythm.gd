@@ -89,6 +89,14 @@ func advance(delta: float) -> void:
 		_end_phase()
 
 
+## Fresh stamina and no fatigue. MatchFlow calls this when walking starts so lobby and
+## countdown time do not count as match time.
+func reset_exertion() -> void:
+	stamina = 1.0
+	fatigue = 0.0
+	elapsed = 0.0
+
+
 func _update_exertion(delta: float) -> void:
 	elapsed += delta
 	fatigue = clampf(elapsed / maxf(config.fatigue_build_time, 0.01), 0.0, 1.0)
