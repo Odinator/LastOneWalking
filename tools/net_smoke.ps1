@@ -40,7 +40,7 @@ Start-Sleep -Seconds 2
 $clients = @()
 foreach ($name in $clientNames) {
 	$exit = $name.Substring("client_".Length)
-	$clients += Start-Godot $name @("--connect=127.0.0.1:$Port", "--autotest", "--autotest-peers=$peers", "--autotest-exit=$exit", "--autotest-timeout=$TimeoutSec")
+	$clients += Start-Godot $name @("--connect=127.0.0.1:$Port", "--autotest", "--autotest-peers=$peers", "--autotest-exit=$exit", "--autotest-doomed=2", "--autotest-timeout=$TimeoutSec")
 }
 
 $failures = @()
@@ -55,7 +55,7 @@ foreach ($c in $clients) {
 }
 
 $serverLog = Get-Content (Join-Path $logs "server.out.log") -Raw
-foreach ($expected in @("SMOKE server PASS", "reason=QUIT", "reason=DISCONNECT", "reason=STOP_TIMEOUT", "reason=OFF_ROAD")) {
+foreach ($expected in @("SMOKE server PASS", "reason=QUIT", "reason=DISCONNECT", "reason=STOP_TIMEOUT", "reason=OFF_ROAD", "[match] walking", "[match] over")) {
 	if ($serverLog -notmatch [regex]::Escape($expected)) { $failures += "server log lacks '$expected'" }
 }
 foreach ($kind in @("STOP", "OFF_ROAD")) {
@@ -78,6 +78,7 @@ foreach ($name in @("client_quit", "client_drop")) {
 foreach ($name in $clientNames) {
 	$log = Get-Content (Join-Path $logs "$name.out.log") -Raw
 	if ($log -notmatch "SMOKE client \d+ saw $($peers - 1) other walkers move") { $failures += "$name never saw the other walkers move" }
+	if ($log -notmatch "SMOKE client \d+ sees match state WALKING") { $failures += "$name never saw the match start (lobby ready, countdown, walking)" }
 	if ($log -notmatch "SMOKE client \d+ sees \d+ vehicles") { $failures += "$name never saw the convoy vehicles" }
 	if ($log -notmatch "SMOKE client \d+ saw vehicles move") { $failures += "$name never saw the vehicles move" }
 	if ($log -match "SMOKE FAIL client \d+ vehicle") { $failures += "$name had a vehicle too close to a walker" }

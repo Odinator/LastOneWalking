@@ -15,6 +15,7 @@ var _slots := {}  # peer_id -> start slot index
 @onready var start_line: Marker3D = $StartLine
 @onready var map: RoadMap = $Map
 @onready var elimination_watch: EliminationWatch = $EliminationWatch
+@onready var match_flow: MatchFlow = $MatchFlow
 
 
 func _ready() -> void:
@@ -49,7 +50,18 @@ func _on_player_joined(peer_id: int) -> void:
 		push_warning("No free start slot for player %d" % peer_id)
 		return
 	_slots[peer_id] = slot
-	spawner.spawn({"peer_id": peer_id, "position": start_slot_position(slot)})
+	var walker := spawner.spawn({"peer_id": peer_id, "position": start_slot_position(slot)}) as Walker
+	match_flow.on_walker_spawned(walker)
+
+
+## Server only. Replaces every walker with a fresh one on its start slot (lobby after a match).
+func respawn_all() -> void:
+	for walker in walkers.get_children():
+		walkers.remove_child(walker)
+		walker.queue_free()
+	for peer_id in _slots:
+		var walker := spawner.spawn({"peer_id": peer_id, "position": start_slot_position(_slots[peer_id])}) as Walker
+		match_flow.on_walker_spawned(walker)
 
 
 func _on_player_eliminated(peer_id: int, reason: int) -> void:

@@ -83,3 +83,11 @@ extends Resource
 @export var offroad_timeout: float = 10.0
 ## Off-road seconds at which each escalating warning is given, ascending and below offroad_timeout.
 @export var offroad_warning_times: PackedFloat32Array = PackedFloat32Array([0.5, 4.0, 7.0])
+
+@export_group("Match")
+## Players needed (all ready) before a match can start.
+@export var min_players_to_start: int = 2
+## Seconds of "3, 2, 1" between the last ready and the first step.
+@export var countdown_seconds: float = 5.0
+## Seconds the win screen shows before everyone returns to the lobby.
+@export var win_screen_seconds: float = 10.0
