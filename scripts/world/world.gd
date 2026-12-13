@@ -13,6 +13,7 @@ var _slots := {}  # peer_id -> start slot index
 @onready var walkers: Node3D = $Walkers
 @onready var spawner: MultiplayerSpawner = $WalkerSpawner
 @onready var start_line: Marker3D = $StartLine
+@onready var map: RoadMap = $Map
 @onready var camera: Camera3D = $Camera
 
 
@@ -22,6 +23,11 @@ func _ready() -> void:
 	# Network only emits these on the server.
 	Network.player_joined.connect(_on_player_joined)
 	Network.player_left.connect(_on_player_left)
+
+
+## Server-side off-road check: true while the position is within the road bounds.
+func is_on_road(pos: Vector3) -> bool:
+	return map.is_on_road(pos)
 
 
 func get_walker(peer_id: int) -> Walker:
