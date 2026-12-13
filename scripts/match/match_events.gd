@@ -20,7 +20,7 @@ func report_elimination(peer_id: int, reason: int) -> void:
 	if not Network.is_server() or _eliminated.has(peer_id):
 		return
 	_eliminated[peer_id] = reason
-	print("[match] player %d eliminated (%s)" % [peer_id, reason_name(reason)])
+	print("[match] player %d eliminated (%s)" % [peer_id, MatchEvents.reason_name(reason)])
 	player_eliminated.emit(peer_id, reason)
 
 
