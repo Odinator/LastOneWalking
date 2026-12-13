@@ -31,6 +31,12 @@ properties/3/replication_mode = 2
 properties/4/path = NodePath(".:last_foot")
 properties/4/spawn = true
 properties/4/replication_mode = 2
+properties/5/path = NodePath(".:stamina")
+properties/5/spawn = true
+properties/5/replication_mode = 2
+properties/6/path = NodePath(".:fatigue")
+properties/6/spawn = true
+properties/6/replication_mode = 2
 
 [node name="Walker" type="CharacterBody3D"]
 script = ExtResource("1_walker")

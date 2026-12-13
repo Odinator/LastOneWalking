@@ -24,11 +24,34 @@ var time_left := 0.0
 ## Strides walked back to back without dropping into LATE.
 var chained_strides := 0
 
+## Stamina 0..1; drains while moving, regenerates otherwise.
+var stamina := 1.0
+## Match-long fatigue 0..1; follows elapsed time and never drops.
+var fatigue := 0.0
+## Seconds this rhythm has been advanced (match time for the walker).
+var elapsed := 0.0
+
 var _queued := false
 
 
 func _init(walk_config: WalkConfig) -> void:
 	config = walk_config
+
+
+## Stride length in seconds right now: fatigue shortens it.
+func stride_duration() -> float:
+	return maxf(config.stride_duration * lerpf(1.0, config.fatigue_duration_min_factor, fatigue), MIN_PHASE)
+
+
+## Seconds before a stride ends in which the other foot continues it. Low stamina and fatigue narrow it.
+func timing_window() -> float:
+	var factor := lerpf(config.stamina_window_min_factor, 1.0, stamina) * lerpf(1.0, config.fatigue_window_min_factor, fatigue)
+	return minf(config.timing_window * factor, stride_duration())
+
+
+## Walking speed in m/s while striding: one stride_distance per current stride duration.
+func stride_speed() -> float:
+	return config.stride_distance / stride_duration()
 
 
 ## Applies one foot press and returns a Result. Only STARTED and QUEUED change state.
@@ -42,7 +65,7 @@ func press(foot: int) -> Result:
 	match phase:
 		Phase.STRIDING:
 			# Too early, or the next stride is already queued.
-			if _queued or time_left > config.timing_window:
+			if _queued or time_left > timing_window():
 				return Result.IGNORED_EARLY
 			last_foot = foot
 			_queued = true
@@ -50,12 +73,13 @@ func press(foot: int) -> Result:
 		_:  # IDLE or LATE
 			last_foot = foot
 			chained_strides = 0
-			_set_phase(Phase.STRIDING, config.stride_duration)
+			_set_phase(Phase.STRIDING, stride_duration())
 			return Result.STARTED
 
 
 ## Moves time forward, carrying leftover time across phase changes.
 func advance(delta: float) -> void:
+	_update_exertion(delta)
 	while delta > 0.0 and phase != Phase.IDLE:
 		var step := minf(delta, time_left)
 		time_left -= step
@@ -63,6 +87,13 @@ func advance(delta: float) -> void:
 		if time_left > 0.0:
 			return
 		_end_phase()
+
+
+func _update_exertion(delta: float) -> void:
+	elapsed += delta
+	fatigue = clampf(elapsed / maxf(config.fatigue_build_time, 0.01), 0.0, 1.0)
+	var rate := -config.stamina_drain_rate if is_moving() else config.stamina_regen_rate
+	stamina = clampf(stamina + rate * delta, 0.0, 1.0)
 
 
 ## Fraction of full stride speed the walker moves at right now.
@@ -81,7 +112,7 @@ func is_moving() -> bool:
 
 ## True while a press of the other foot would continue the stride.
 func is_window_open() -> bool:
-	return (phase == Phase.STRIDING and not _queued and time_left <= config.timing_window) or phase == Phase.LATE
+	return (phase == Phase.STRIDING and not _queued and time_left <= timing_window()) or phase == Phase.LATE
 
 
 func _end_phase() -> void:
@@ -90,7 +121,7 @@ func _end_phase() -> void:
 			if _queued:
 				_queued = false
 				chained_strides += 1
-				_set_phase(Phase.STRIDING, config.stride_duration)
+				_set_phase(Phase.STRIDING, stride_duration())
 			else:
 				_set_phase(Phase.LATE, config.late_grace)
 		Phase.LATE:

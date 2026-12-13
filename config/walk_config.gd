@@ -33,6 +33,20 @@ extends Resource
 ## Seconds a stumbling walker stands still and ignores foot presses.
 @export var stumble_duration: float = 1.5
 
+@export_group("Fatigue")
+## Stamina (0..1) lost per second while the walker is moving.
+@export var stamina_drain_rate: float = 0.008
+## Stamina regained per second while standing or stumbling.
+@export var stamina_regen_rate: float = 0.05
+## Timing window factor at zero stamina (1.0 at full stamina). Tired walkers get less time to press.
+@export_range(0.0, 1.0) var stamina_window_min_factor: float = 0.6
+## Seconds of match time for fatigue to build from 0 to 1. Fatigue never recovers.
+@export var fatigue_build_time: float = 600.0
+## Stride duration factor at full fatigue (1.0 at none). Strides get shorter, so the tempo speeds up.
+@export_range(0.1, 1.0) var fatigue_duration_min_factor: float = 0.6
+## Timing window factor at full fatigue (1.0 at none).
+@export_range(0.1, 1.0) var fatigue_window_min_factor: float = 0.5
+
 @export_group("Controls")
 ## Radians the aim turns per pixel of mouse movement.
 @export var mouse_sensitivity: float = 0.003

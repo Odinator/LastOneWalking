@@ -13,6 +13,8 @@ extends Camera3D
 
 var _pivot := Vector3.ZERO
 var _hint: Label
+var _stamina_bar: ProgressBar
+var _stamina_label: Label
 
 @onready var walker: Walker = get_parent()
 @onready var input: WalkerInput = walker.get_node("WalkerInput")
@@ -35,6 +37,8 @@ func _process(delta: float) -> void:
 	global_position = _pivot + orbit * Vector3(0, 0, distance)
 	look_at(_pivot)
 	_hint.text = stride_hint(walker.stride_phase, walker.last_foot)
+	_stamina_bar.value = walker.stamina * 100.0
+	_stamina_label.text = stamina_text(walker.stamina, walker.fatigue)
 
 
 ## Text for the stride hint label.
@@ -45,6 +49,11 @@ static func stride_hint(phase: int, last_foot: int) -> String:
 	if phase == StrideRhythm.Phase.LATE:
 		return "Too slow - press %s!" % next
 	return "Next foot: %s" % next
+
+
+## Text for the stamina HUD label.
+static func stamina_text(stamina: float, fatigue: float) -> String:
+	return "Stamina %d%%   Fatigue %d%%" % [roundi(stamina * 100.0), roundi(fatigue * 100.0)]
 
 
 func _add_hint() -> void:
@@ -64,4 +73,30 @@ func _add_hint() -> void:
 	_hint.add_theme_color_override("font_outline_color", Color.BLACK)
 	_hint.add_theme_constant_override("outline_size", 6)
 	layer.add_child(_hint)
+	_stamina_bar = ProgressBar.new()
+	_stamina_bar.name = "StaminaBar"
+	_stamina_bar.show_percentage = false
+	_stamina_bar.anchor_left = 0.5
+	_stamina_bar.anchor_right = 0.5
+	_stamina_bar.anchor_top = 1.0
+	_stamina_bar.anchor_bottom = 1.0
+	_stamina_bar.offset_left = -150
+	_stamina_bar.offset_right = 150
+	_stamina_bar.offset_top = -95
+	_stamina_bar.offset_bottom = -75
+	layer.add_child(_stamina_bar)
+	_stamina_label = Label.new()
+	_stamina_label.name = "StaminaLabel"
+	_stamina_label.anchor_left = 0.5
+	_stamina_label.anchor_right = 0.5
+	_stamina_label.anchor_top = 1.0
+	_stamina_label.anchor_bottom = 1.0
+	_stamina_label.offset_left = -150
+	_stamina_label.offset_right = 150
+	_stamina_label.offset_top = -120
+	_stamina_label.offset_bottom = -96
+	_stamina_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_stamina_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_stamina_label.add_theme_constant_override("outline_size", 4)
+	layer.add_child(_stamina_label)
 	add_child(layer)

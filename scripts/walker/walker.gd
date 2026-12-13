@@ -30,6 +30,9 @@ var is_walking := false
 var stride_phase: int = StrideRhythm.Phase.IDLE
 ## Replicated server -> clients. Foot of the last accepted press, -1 before the first one.
 var last_foot := -1
+## Replicated server -> clients. Stamina 0..1 and match-long fatigue 0..1 (see StrideRhythm).
+var stamina := 1.0
+var fatigue := 0.0
 ## Server only. Normalized walk direction on the ground plane (x, z).
 var aim_direction := Vector2(0, -1)
 ## Server only. Stride state, validated against the owning player's foot presses.
@@ -85,7 +88,9 @@ func _physics_process(delta: float) -> void:
 	is_walking = rhythm.is_moving()
 	if stride_phase == StrideRhythm.Phase.STUMBLING and not was_stumbling:
 		stumbled.emit()
-	var speed := config.stride_distance / maxf(config.stride_duration, 0.01) * rhythm.speed_factor()
+	stamina = rhythm.stamina
+	fatigue = rhythm.fatigue
+	var speed := rhythm.stride_speed() * rhythm.speed_factor()
 	velocity.x = direction.x * speed
 	velocity.z = direction.z * speed
 	velocity.y = 0.0 if is_on_floor() else velocity.y - _gravity * delta
