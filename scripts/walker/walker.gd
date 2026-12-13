@@ -43,6 +43,8 @@ var offroad_warning := 0
 var is_eliminated := false
 ## Replicated server -> clients. MatchEvents.Reason value, -1 while the walker is in.
 var elimination_reason := -1
+## Server only. False in the lobby and countdown (MatchFlow): foot presses are ignored.
+var can_walk := true
 ## Server only. Normalized walk direction on the ground plane (x, z).
 var aim_direction := Vector2(0, -1)
 ## Server only. Stride state, validated against the owning player's foot presses.
@@ -82,7 +84,7 @@ func apply_aim(aim: Vector2) -> void:
 ## Server only. Checks the press against the stride rhythm; held, repeated, early or stumbling presses
 ## change nothing. An eliminated walker ignores every press.
 func apply_foot_press(foot: int) -> StrideRhythm.Result:
-	if is_eliminated:
+	if is_eliminated or not can_walk:
 		return StrideRhythm.Result.IGNORED_INVALID
 	var result := rhythm.press(foot)
 	if result == StrideRhythm.Result.STARTED or result == StrideRhythm.Result.QUEUED:

@@ -38,6 +38,9 @@ var _convoy_first := {}
 var _convoy_min_gap := INF
 var _doomed := false  # client walked its last stretch and is waiting for elimination
 var _seen_warnings := {}  # "kind level" -> true
+var _doomed_count := 0  # set by --autotest-doomed: players that wait for a timer elimination
+var _next_ready := 0.0
+var _flow_logged := false
 var _down_since := -1.0
 var _down_position := Vector3.ZERO
 
@@ -47,6 +50,7 @@ func configure(args: Dictionary, is_server: bool) -> void:
 	expect_peers = int(args.get("autotest-peers", "2"))
 	exit_mode = str(args.get("autotest-exit", "quit"))
 	timeout = float(args.get("autotest-timeout", "60"))
+	_doomed_count = int(args.get("autotest-doomed", "0"))
 
 
 func _ready() -> void:
@@ -128,6 +132,17 @@ func _client_tick(walkers: Node) -> void:
 	if walker == null:
 		return
 	var input: WalkerInput = walker.get_node("WalkerInput")
+	var flow: MatchFlow = get_tree().root.get_node("Main/World/MatchFlow")
+	if flow.state == MatchFlow.State.LOBBY:
+		if not flow.ready_peers.has(me) and _elapsed >= _next_ready:
+			_next_ready = _elapsed + 1.0
+			flow.set_ready(true)
+		return
+	if not _flow_logged:
+		_flow_logged = true
+		_log("client %d sees match state %s" % [me, MatchFlow.State.keys()[flow.state]])
+	if flow.state == MatchFlow.State.COUNTDOWN:
+		return
 	if walker.is_eliminated:
 		_eliminated_tick(walker, input)
 		return
@@ -160,8 +175,14 @@ func _client_tick(walkers: Node) -> void:
 			if not _doomed:
 				_doomed = true
 				_log("client %d %s" % [me, "stops walking" if exit_mode == "stop" else "walks off the road"])
-		else:
+		elif _others_eliminated(walkers) >= _doomed_count:
+			# Stay in until the timed-out players are down, or the last one standing would end the match
+			# before their timers ran out.
 			_leave()
+
+
+func _others_eliminated(walkers: Node) -> int:
+	return walkers.get_children().filter(func(w: Node) -> bool: return w.is_eliminated).size()
 
 
 func _track_own_warnings(walker: Walker) -> void:

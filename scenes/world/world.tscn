@@ -1,9 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1_world"]
 [ext_resource type="Script" path="res://scripts/world/road_map.gd" id="2_road"]
 [ext_resource type="Script" path="res://scripts/vehicle/vehicle_convoy.gd" id="3_convoy"]
 [ext_resource type="Script" path="res://scripts/match/elimination_watch.gd" id="4_watch"]
+
+[ext_resource type="Script" path="res://scripts/match/match_flow.gd" id="5_flow"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_stripe"]
 size = Vector3(16, 0.02, 0.3)
@@ -31,6 +33,9 @@ spawn_path = NodePath("../Walkers")
 
 [node name="EliminationWatch" type="Node" parent="."]
 script = ExtResource("4_watch")
+
+[node name="MatchFlow" type="Node" parent="."]
+script = ExtResource("5_flow")
 
 [node name="Convoy" type="Node3D" parent="."]
 script = ExtResource("3_convoy")
