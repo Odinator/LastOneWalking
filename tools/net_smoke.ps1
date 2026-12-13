@@ -56,6 +56,9 @@ foreach ($expected in @("SMOKE server PASS", "reason=QUIT", "reason=DISCONNECT")
 foreach ($name in @("client_quit", "client_drop")) {
 	$log = Get-Content (Join-Path $logs "$name.out.log") -Raw
 	if ($log -notmatch "SMOKE client \d+ saw 1 other walkers move") { $failures += "$name never saw the other walker move" }
+	if ($log -notmatch "SMOKE client \d+ sees \d+ vehicles") { $failures += "$name never saw the convoy vehicles" }
+	if ($log -notmatch "SMOKE client \d+ saw vehicles move") { $failures += "$name never saw the vehicles move" }
+	if ($log -match "SMOKE FAIL client \d+ vehicle") { $failures += "$name had a vehicle too close to a walker" }
 }
 
 foreach ($name in @("server", "client_quit", "client_drop")) {

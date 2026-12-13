@@ -18,6 +18,9 @@ Godot 4.3 project, ENet, authoritative dedicated server. Up to 64 players (`Walk
 - `scripts/walker/stride_rhythm.gd` (`StrideRhythm`): server-side Q/E stride state (IDLE, STRIDING, LATE, STUMBLING), pure logic driven by `Walker`. Server signals `Walker.foot_pressed(foot)` and `Walker.stumbled`.
 - Unit tests: `godot --headless --path . -s res://tests/stride_rhythm_test.gd` (exit 0 = pass).
 
+## Vehicles
+- `Convoy` in `world.tscn` (`scripts/vehicle/vehicle_convoy.gd`) spawns `config.vehicle_count` vehicles on the server via `VehicleSpawner`. It records the pack centre's path as a trail and holds vehicle i at `vehicle_follow_distance + i * vehicle_spacing` metres behind along that trail. `Vehicle` (`scenes/vehicle/vehicle.tscn`) replicates `sync_position` / `sync_yaw`; clients interpolate. Tunables: `Vehicles` group in `WalkConfig`.
+
 ## Rules
 - Clients send inputs only. Game state changes run where `Network.is_server()` is true.
 - Something that kills a player calls `MatchEvents.report_elimination`; it never frees the walker directly unless the player left.
