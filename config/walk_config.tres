@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="WalkConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://config/walk_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+port = 24680
+max_players = 64
+start_columns = 8
+start_spacing = 1.5
+aim_send_rate = 20.0
+state_send_interval = 0.05
+stride_duration = 2.0
+stride_distance = 2.8

@@ -1,0 +1,126 @@
+extends Node
+## Scripted session check driven by tools/net_smoke.ps1 (added by main.gd for --autotest/--autotest-peers).
+## Server: waits for N players to join and walk, then for all of them to leave as eliminations with
+##   their walkers despawned; exits 0, or 1 on timeout.
+## Client: walks with alternating feet and a turning aim until it has seen every other walker move,
+##   then leaves: --autotest-exit=quit sends the quit notice, --autotest-exit=drop just drops.
+## Lines starting with "SMOKE" are what the script checks.
+
+const MOVE_THRESHOLD := 1.0
+## Client: keep walking this long after seeing everyone move, so the others can see us move too.
+const LINGER := 4.0
+
+var expect_peers := 2
+var exit_mode := "quit"
+var timeout := 60.0
+var server_side := false
+
+var _elapsed := 0.0
+var _first_seen := {}  # peer_id -> first position seen
+var _moved := {}  # peer_id -> true
+var _joined := {}
+var _eliminated := {}
+var _foot := 0
+var _next_press := 0.0
+var _all_moved_at := -1.0
+var _finished := false
+
+
+func configure(args: Dictionary, is_server: bool) -> void:
+	server_side = is_server
+	expect_peers = int(args.get("autotest-peers", "2"))
+	exit_mode = str(args.get("autotest-exit", "quit"))
+	timeout = float(args.get("autotest-timeout", "60"))
+
+
+func _ready() -> void:
+	if server_side:
+		Network.player_joined.connect(func(peer_id: int) -> void: _joined[peer_id] = true)
+		MatchEvents.player_eliminated.connect(_on_eliminated)
+
+
+func _process(delta: float) -> void:
+	if _finished:
+		return
+	_elapsed += delta
+	if _elapsed > timeout:
+		_finish(1, "FAIL timeout after %.0fs: joined=%d moved=%d eliminated=%d" % [timeout, _joined.size(), _moved.size(), _eliminated.size()])
+		return
+	var walkers := get_tree().root.get_node_or_null("Main/World/Walkers")
+	if walkers == null:
+		return
+	_track_movement(walkers)
+	if server_side:
+		_server_tick(walkers)
+	else:
+		_client_tick(walkers)
+
+
+func _track_movement(walkers: Node) -> void:
+	for walker in walkers.get_children():
+		var peer_id := int(str(walker.name))
+		if not _first_seen.has(peer_id):
+			_first_seen[peer_id] = walker.global_position
+		elif not _moved.has(peer_id) and walker.global_position.distance_to(_first_seen[peer_id]) > MOVE_THRESHOLD:
+			_moved[peer_id] = true
+			_log("%s saw walker %d move" % [_who(), peer_id])
+
+
+func _server_tick(walkers: Node) -> void:
+	if _eliminated.size() >= expect_peers and walkers.get_child_count() == 0:
+		var all_moved := _joined.keys().all(func(peer_id: int) -> bool: return _moved.has(peer_id))
+		if _joined.size() >= expect_peers and all_moved:
+			_finish(0, "server PASS: %d players joined, walked, left and were despawned" % _joined.size())
+		else:
+			_finish(1, "FAIL server: players left before all walked (joined=%d moved=%d)" % [_joined.size(), _moved.size()])
+
+
+func _client_tick(walkers: Node) -> void:
+	if not Network.is_client():
+		return
+	var me := multiplayer.get_unique_id()
+	var walker := walkers.get_node_or_null(str(me))
+	if walker == null:
+		return
+	var input: WalkerInput = walker.get_node("WalkerInput")
+	input.aim_override = Vector2(sin(_elapsed * 0.5), -cos(_elapsed * 0.5))
+	if _elapsed >= _next_press:
+		input.press_foot(_foot)
+		_foot = 1 - _foot
+		_next_press = _elapsed + Network.config.stride_duration * 0.75
+
+	var others_moved := _moved.keys().filter(func(peer_id: int) -> bool: return peer_id != me).size()
+	if _all_moved_at < 0.0 and _moved.has(me) and others_moved >= expect_peers - 1:
+		_all_moved_at = _elapsed
+		_log("client %d saw %d other walkers move" % [me, others_moved])
+	if _all_moved_at >= 0.0 and _elapsed - _all_moved_at > LINGER:
+		_leave()
+
+
+func _leave() -> void:
+	_finished = true
+	_log("client %d leaving (%s)" % [multiplayer.get_unique_id(), exit_mode])
+	if exit_mode == "drop":
+		Network.close()
+	else:
+		await Network.leave()
+	get_tree().quit(0)
+
+
+func _on_eliminated(peer_id: int, reason: int) -> void:
+	_eliminated[peer_id] = reason
+	_log("server eliminated player=%d reason=%s" % [peer_id, MatchEvents.reason_name(reason)])
+
+
+func _finish(code: int, message: String) -> void:
+	_finished = true
+	_log(message)
+	get_tree().quit(code)
+
+
+func _who() -> String:
+	return "server" if server_side else "client %d" % multiplayer.get_unique_id()
+
+
+func _log(message: String) -> void:
+	print("SMOKE %s" % message)

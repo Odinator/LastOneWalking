@@ -1,0 +1,110 @@
+extends Node
+## Entry point. Runs the dedicated server when headless, exported with the dedicated_server feature or
+## launched with --server; otherwise shows the join menu (or joins straight away with --connect).
+## User arguments go after "--":
+##   godot --headless --path . -- --server [--port=24680]
+##   godot --path . -- --connect=127.0.0.1:24680
+
+const WORLD_SCENE := preload("res://scenes/world/world.tscn")
+const NetAutotest := preload("res://scripts/debug/net_autotest.gd")
+
+var args := {}
+var world: Node
+
+@onready var menu: CanvasLayer = $Menu
+@onready var address_edit: LineEdit = $Menu/Panel/Box/Address
+@onready var port_edit: LineEdit = $Menu/Panel/Box/Port
+@onready var join_button: Button = $Menu/Panel/Box/Join
+@onready var status_label: Label = $Menu/Panel/Box/Status
+
+
+func _ready() -> void:
+	args = parse_user_args(OS.get_cmdline_user_args())
+	port_edit.text = str(Network.config.port)
+	join_button.pressed.connect(_on_join_pressed)
+	Network.connected_to_server.connect(_on_connected)
+	Network.connection_failed.connect(_back_to_menu.bind("Could not reach the server."))
+	Network.server_disconnected.connect(_back_to_menu.bind("Disconnected from the server."))
+
+	var server := wants_server()
+	if args.has("autotest") or args.has("autotest-peers"):
+		var autotest := NetAutotest.new()
+		autotest.configure(args, server)
+		add_child(autotest)
+
+	if server:
+		_start_server(int(args.get("port", Network.config.port)))
+	elif args.has("connect"):
+		var target: PackedStringArray = str(args["connect"]).rsplit(":", true, 1)
+		_join(target[0], int(target[1]) if target.size() > 1 else Network.config.port)
+
+
+func wants_server() -> bool:
+	if args.has("connect"):
+		return false
+	return args.has("server") or OS.has_feature("dedicated_server") or DisplayServer.get_name() == "headless"
+
+
+## "--key=value" -> {key: value}; "--flag" -> {flag: ""}.
+static func parse_user_args(user_args: PackedStringArray) -> Dictionary:
+	var out := {}
+	for arg in user_args:
+		if not arg.begins_with("--"):
+			continue
+		var pair := arg.substr(2).split("=", true, 1)
+		out[pair[0]] = pair[1] if pair.size() > 1 else ""
+	return out
+
+
+func _start_server(port: int) -> void:
+	menu.hide()
+	var err := Network.host(port)
+	if err != OK:
+		printerr("[server] could not listen on port %d: %s" % [port, error_string(err)])
+		get_tree().quit(1)
+		return
+	_load_world()
+
+
+func _join(address: String, port: int) -> void:
+	# The world must exist before the server starts replicating walkers to us.
+	_load_world()
+	var err := Network.join(address, port)
+	if err != OK:
+		_back_to_menu("Could not start the client: %s" % error_string(err))
+		return
+	join_button.disabled = true
+	status_label.text = "Connecting to %s:%d..." % [address, port]
+
+
+func _on_join_pressed() -> void:
+	var address := address_edit.text.strip_edges()
+	if address.is_empty() or not port_edit.text.is_valid_int():
+		status_label.text = "Enter a server address and port."
+		return
+	_join(address, int(port_edit.text))
+
+
+func _on_connected() -> void:
+	menu.hide()
+
+
+func _back_to_menu(message: String) -> void:
+	_unload_world()
+	join_button.disabled = false
+	status_label.text = message
+	menu.show()
+
+
+func _load_world() -> void:
+	_unload_world()
+	world = WORLD_SCENE.instantiate()
+	world.name = "World"
+	add_child(world)
+
+
+func _unload_world() -> void:
+	if world:
+		remove_child(world)
+		world.queue_free()
+		world = null

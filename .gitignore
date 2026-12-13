@@ -1,1 +1,4 @@
 .worktrees/
+.godot/
+.scratch/
+.workbench-commit-msg.txt

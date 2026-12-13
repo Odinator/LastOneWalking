@@ -1,0 +1,21 @@
+# Networking and session scaffold
+
+Godot 4.3 project, ENet, authoritative dedicated server. Up to 64 players (`WalkConfig.max_players`).
+
+## Run
+- Dedicated server: `godot --headless --path . -- --server [--port=24680]` (headless without `--connect` also starts the server).
+- Client: `godot --path .` shows the join menu; `godot --path . -- --connect=127.0.0.1:24680` joins directly.
+- First run on a fresh checkout: `godot --headless --path . --import` builds the `class_name` cache in `.godot/`.
+- Session smoke check: `powershell -File tools/net_smoke.ps1 -Godot <godot console exe>` (or set `GODOT`). One server and two clients; checks join, cross-client movement, QUIT and DISCONNECT eliminations, despawn.
+
+## Layout
+- `config/walk_config.gd` / `.tres`: every tunable (`WalkConfig`). Add new groups here, not constants in code.
+- `scripts/net/network.gd` (autoload `Network`): host/join/leave/close, `role`, server signals `player_joined(peer_id)` and `player_left(peer_id, reason)`.
+- `scripts/match/match_events.gd` (autoload `MatchEvents`): `report_elimination(peer_id, reason)` and the `player_eliminated(peer_id, reason)` signal; `Reason` = DISCONNECT, QUIT, STOP_TIMEOUT. Reported once per player, server only.
+- `scenes/main.tscn` + `scripts/main.gd`: launch mode, join menu. `World` lives at `/root/Main/World` on every peer; clients load it before connecting.
+- `scenes/world/world.tscn` + `scripts/world/world.gd`: `Map` (placeholder ground), `StartLine` start grid, `Walkers` + `WalkerSpawner` (custom spawn function, data `{peer_id, position}`).
+- `scenes/walker/walker.tscn`: `Walker` (server moves it; `StateSync` replicates `sync_position`, `sync_yaw`, `is_walking`; clients smooth toward them) and `WalkerInput` (authority = owning peer; RPCs `submit_aim(Vector2)` and `submit_foot(Foot)` to the server).
+
+## Rules
+- Clients send inputs only. Game state changes run where `Network.is_server()` is true.
+- Something that kills a player calls `MatchEvents.report_elimination`; it never frees the walker directly unless the player left.
