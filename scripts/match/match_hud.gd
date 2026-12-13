@@ -5,6 +5,9 @@ extends CanvasLayer
 
 var _label: Label
 var _flow: MatchFlow
+var _buttons: HBoxContainer
+var _start_button: Button
+var _bot_button: Button
 
 
 func _ready() -> void:
@@ -20,22 +23,67 @@ func _ready() -> void:
 	_label.add_theme_constant_override("outline_size", 8)
 	add_child(_label)
 
+	_buttons = HBoxContainer.new()
+	_buttons.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_buttons.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_buttons.offset_top = 120
+	_buttons.add_theme_constant_override("separation", 12)
+	_start_button = Button.new()
+	_start_button.text = "Start (Enter)"
+	_start_button.focus_mode = Control.FOCUS_NONE
+	_start_button.pressed.connect(_start_now)
+	_buttons.add_child(_start_button)
+	_bot_button = Button.new()
+	_bot_button.text = "Add bot (B)"
+	_bot_button.focus_mode = Control.FOCUS_NONE
+	_bot_button.pressed.connect(_add_bot)
+	_buttons.add_child(_bot_button)
+	add_child(_buttons)
+
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_R \
-			and Network.is_client() and _flow.state == MatchFlow.State.LOBBY:
-		_flow.set_ready(not _flow.ready_peers.has(multiplayer.get_unique_id()))
+	if not (event is InputEventKey and event.pressed and not event.echo):
+		return
+	if not Network.is_client() or _flow.state != MatchFlow.State.LOBBY:
+		return
+	match event.keycode:
+		KEY_R:
+			_flow.set_ready(not _flow.ready_peers.has(multiplayer.get_unique_id()))
+		KEY_ENTER, KEY_KP_ENTER:
+			_start_now()
+		KEY_B:
+			_add_bot()
 
 
 func _process(_delta: float) -> void:
 	_label.text = text_for(_flow, multiplayer.get_unique_id() if Network.is_client() else 0)
+	var in_lobby: bool = Network.is_client() and _flow.state == MatchFlow.State.LOBBY
+	_buttons.visible = in_lobby
+	_bot_button.visible = in_lobby and _host() != null
+
+
+func _start_now() -> void:
+	if Network.is_client() and _flow.state == MatchFlow.State.LOBBY:
+		_flow.request_start_now()
+
+
+func _add_bot() -> void:
+	var host := _host()
+	if host != null and _flow.state == MatchFlow.State.LOBBY:
+		host.add_bot()
+
+
+## The Main node when this game hosts its own server (the only case where it can launch bots).
+func _host() -> Node:
+	var host := get_tree().get_first_node_in_group("host_controls")
+	return host if host != null and host.can_add_bot() else null
 
 
 static func text_for(flow: MatchFlow, me: int) -> String:
 	match flow.state:
 		MatchFlow.State.LOBBY:
 			var mine := flow.ready_peers.has(me)
-			return "Lobby: %d/%d ready (need %d players)\nPress R to %s" % [
+			return "Lobby: %d/%d ready (need %d players)\nPress R to %s, or Enter to start now" % [
 				flow.ready_peers.size(), flow.player_count, flow.config.min_players_to_start,
 				"cancel ready" if mine else "get ready"]
 		MatchFlow.State.COUNTDOWN:
