@@ -4,17 +4,22 @@ extends Node
 ## User arguments go after "--":
 ##   godot --headless --path . -- --server [--port=24680]
 ##   godot --path . -- --connect=127.0.0.1:24680
+##   godot --path . -- --solo[=bots]   (local practice: own server plus dummy bot players)
+##   godot --headless --path . -- --connect=127.0.0.1:24680 --bot   (one dummy player)
 
 const WORLD_SCENE := preload("res://scenes/world/world.tscn")
 const NetAutotest := preload("res://scripts/debug/net_autotest.gd")
+const BotPlayer := preload("res://scripts/debug/bot_player.gd")
 
 var args := {}
 var world: Node
+var solo: SoloSession
 
 @onready var menu: CanvasLayer = $Menu
 @onready var address_edit: LineEdit = $Menu/Panel/Box/Address
 @onready var port_edit: LineEdit = $Menu/Panel/Box/Port
 @onready var join_button: Button = $Menu/Panel/Box/Join
+@onready var solo_button: Button = $Menu/Panel/Box/Solo
 @onready var status_label: Label = $Menu/Panel/Box/Status
 
 
@@ -22,6 +27,7 @@ func _ready() -> void:
 	args = parse_user_args(OS.get_cmdline_user_args())
 	port_edit.text = str(Network.config.port)
 	join_button.pressed.connect(_on_join_pressed)
+	solo_button.pressed.connect(_start_solo)
 	Network.connected_to_server.connect(_on_connected)
 	Network.connection_failed.connect(_back_to_menu.bind("Could not reach the server."))
 	Network.server_disconnected.connect(_back_to_menu.bind("Disconnected from the server."))
@@ -32,8 +38,13 @@ func _ready() -> void:
 		autotest.configure(args, server)
 		add_child(autotest)
 
+	if args.has("bot"):
+		add_child(BotPlayer.new())
+
 	if server:
 		_start_server(int(args.get("port", Network.config.port)))
+	elif args.has("solo"):
+		_start_solo(int(args["solo"]) if str(args["solo"]).is_valid_int() else -1)
 	elif args.has("connect"):
 		var target: PackedStringArray = str(args["connect"]).rsplit(":", true, 1)
 		_join(target[0], int(target[1]) if target.size() > 1 else Network.config.port)
@@ -77,6 +88,32 @@ func _join(address: String, port: int) -> void:
 	status_label.text = "Connecting to %s:%d..." % [address, port]
 
 
+## Practice alone: spawns a local server and dummy bots, then joins like any other player.
+## bots < 0 uses WalkConfig.solo_bot_count.
+func _start_solo(bots: int = -1) -> void:
+	if solo != null:
+		return
+	solo = SoloSession.new()
+	var port := solo.start_server()
+	join_button.disabled = true
+	solo_button.disabled = true
+	status_label.text = "Starting practice server..."
+	await get_tree().create_timer(Network.config.solo_server_wait).timeout
+	solo.spawn_bots(bots if bots >= 0 else Network.config.solo_bot_count)
+	_join("127.0.0.1", port)
+
+
+func _stop_solo() -> void:
+	if solo != null:
+		solo.stop()
+		solo = null
+	solo_button.disabled = false
+
+
+func _exit_tree() -> void:
+	_stop_solo()
+
+
 func _on_join_pressed() -> void:
 	var address := address_edit.text.strip_edges()
 	if address.is_empty() or not port_edit.text.is_valid_int():
@@ -91,6 +128,7 @@ func _on_connected() -> void:
 
 func _back_to_menu(message: String) -> void:
 	_unload_world()
+	_stop_solo()
 	join_button.disabled = false
 	status_label.text = message
 	menu.show()
