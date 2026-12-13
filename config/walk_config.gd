@@ -60,3 +60,26 @@ extends Resource
 @export var vehicle_max_speed: float = 6.0
 ## Catch-up speed per metre of gap (1/s).
 @export var vehicle_catchup_gain: float = 1.5
+
+@export_group("Stop timer")
+## Minimum pace in m/s: straight-line ground distance covered over pace_window, divided by it. While a
+## walker is below it (stopped, stumbling too often, stuck on a barricade, walking in tight circles) the
+## stop timer runs; at or above it the timer resets.
+@export var min_pace: float = 0.5
+## Seconds of movement the pace is measured over.
+@export var pace_window: float = 3.0
+## Stop-timer seconds until the walker is eliminated.
+@export var stop_timeout: float = 10.0
+## Stop-timer seconds at which each escalating warning is given, ascending and below stop_timeout.
+@export var stop_warning_times: PackedFloat32Array = PackedFloat32Array([3.0, 6.0, 8.5])
+## Seconds after spawning before an idle walker's stop timer is armed. Their first foot press arms it
+## sooner; match flow can arm everyone at the start.
+@export var stop_start_grace: float = 20.0
+## Seconds between server stop / off-road checks (keeps 64 road queries per tick cheap).
+@export var watch_interval: float = 0.1
+
+@export_group("Off-road")
+## Off-road seconds until the walker is eliminated. Returning to the road resets the timer.
+@export var offroad_timeout: float = 10.0
+## Off-road seconds at which each escalating warning is given, ascending and below offroad_timeout.
+@export var offroad_warning_times: PackedFloat32Array = PackedFloat32Array([0.5, 4.0, 7.0])

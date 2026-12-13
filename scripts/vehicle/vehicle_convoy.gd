@@ -41,10 +41,13 @@ func _spawn_vehicle(data: Dictionary) -> Node:
 	return vehicle
 
 
-## Position of the rearmost walker (furthest back along the start heading), or null when nobody is walking.
+## Position of the rearmost living walker (furthest back along the start heading), or null when nobody
+## is walking. Eliminated walkers' bodies are left behind.
 func _pack_rear() -> Variant:
 	var rear: Variant = null
 	for walker in get_parent().walkers.get_children():
+		if walker.is_eliminated:
+			continue
 		if rear == null or walker.position.z > rear.z:
 			rear = walker.position
 	return rear

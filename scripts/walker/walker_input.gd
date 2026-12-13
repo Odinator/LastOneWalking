@@ -5,8 +5,12 @@ extends Node
 ## only accepts these RPCs from that player.
 ## Mouse: captured while playing; moving it left/right turns the aim (aim_yaw), up/down tilts the
 ## camera (camera_pitch). Esc frees the cursor, a click captures it again.
+## Once the walker is eliminated, Q/E switch the spectated walker (spectate_cycle) instead.
 
 enum Foot { LEFT, RIGHT }
+
+## Local player only, while spectating: step through living walkers (-1 previous, +1 next).
+signal spectate_cycle(step: int)
 
 ## Resend an unchanged aim this often, seconds, in case an unreliable packet was lost.
 const AIM_KEEPALIVE := 0.5
@@ -53,9 +57,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	# is_action_pressed ignores key echo, so holding a key sends one press. The server also ignores
 	# the same foot twice in a row, so repeating a key does nothing either.
 	elif event.is_action_pressed("foot_left"):
-		press_foot(Foot.LEFT)
+		if walker.is_eliminated:
+			spectate_cycle.emit(-1)
+		else:
+			press_foot(Foot.LEFT)
 	elif event.is_action_pressed("foot_right"):
-		press_foot(Foot.RIGHT)
+		if walker.is_eliminated:
+			spectate_cycle.emit(1)
+		else:
+			press_foot(Foot.RIGHT)
 
 
 ## Client only.
