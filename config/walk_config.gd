@@ -34,3 +34,15 @@ extends Resource
 @export var barricade_first: float = 50.0
 ## Length of one barricade across the road. It sits flush with one side, alternating sides.
 @export var barricade_length: float = 8.0
+
+@export_group("Vehicles")
+## Military vehicles in the convoy behind the pack.
+@export var vehicle_count: int = 2
+## Metres between the pack centre and the first vehicle.
+@export var vehicle_follow_distance: float = 20.0
+## Metres between consecutive vehicles.
+@export var vehicle_spacing: float = 9.0
+## Top speed in m/s; must exceed walking pace so vehicles can catch up.
+@export var vehicle_max_speed: float = 6.0
+## Catch-up speed per metre of gap (1/s).
+@export var vehicle_catchup_gain: float = 1.5

@@ -9,6 +9,7 @@ extends Node
 const MOVE_THRESHOLD := 1.0
 ## Client: keep walking this long after seeing everyone move, so the others can see us move too.
 const LINGER := 4.0
+const CONVOY_MIN_GAP := 3.0
 
 var expect_peers := 2
 var exit_mode := "quit"
@@ -24,6 +25,10 @@ var _foot := 0
 var _next_press := 0.0
 var _all_moved_at := -1.0
 var _finished := false
+var _convoy_logged := false
+var _convoy_moved := false
+var _convoy_first := {}
+var _convoy_min_gap := INF
 
 
 func configure(args: Dictionary, is_server: bool) -> void:
@@ -50,6 +55,7 @@ func _process(delta: float) -> void:
 	if walkers == null:
 		return
 	_track_movement(walkers)
+	_track_convoy(walkers)
 	if server_side:
 		_server_tick(walkers)
 	else:
@@ -64,6 +70,31 @@ func _track_movement(walkers: Node) -> void:
 		elif not _moved.has(peer_id) and walker.global_position.distance_to(_first_seen[peer_id]) > MOVE_THRESHOLD:
 			_moved[peer_id] = true
 			_log("%s saw walker %d move" % [_who(), peer_id])
+
+
+## SMOKE checks: every client sees config.vehicle_count vehicles, they move, none comes near a walker.
+func _track_convoy(walkers: Node) -> void:
+	var vehicles := get_tree().root.get_node_or_null("Main/World/Convoy/Vehicles")
+	if vehicles == null:
+		return
+	var expected: int = Network.config.vehicle_count
+	if vehicles.get_child_count() != expected:
+		return
+	if not _convoy_logged:
+		_convoy_logged = true
+		_log("%s sees %d vehicles" % [_who(), expected])
+	for vehicle in vehicles.get_children():
+		if not _convoy_first.has(vehicle.name):
+			_convoy_first[vehicle.name] = vehicle.global_position
+		elif not _convoy_moved and vehicle.global_position.distance_to(_convoy_first[vehicle.name]) > MOVE_THRESHOLD:
+			_convoy_moved = true
+			_log("%s saw vehicles move" % _who())
+		for walker in walkers.get_children():
+			var gap: float = vehicle.global_position.distance_to(walker.global_position)
+			if gap < _convoy_min_gap:
+				_convoy_min_gap = gap
+				if gap < CONVOY_MIN_GAP:
+					_log("FAIL %s vehicle %s within %.1f m of walker %s" % [_who(), vehicle.name, gap, walker.name])
 
 
 func _server_tick(walkers: Node) -> void:

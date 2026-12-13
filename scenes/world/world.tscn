@@ -1,7 +1,8 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1_world"]
 [ext_resource type="Script" path="res://scripts/world/road_map.gd" id="2_road"]
+[ext_resource type="Script" path="res://scripts/vehicle/vehicle_convoy.gd" id="3_convoy"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_stripe"]
 size = Vector3(16, 0.02, 0.3)
@@ -26,6 +27,14 @@ mesh = SubResource("BoxMesh_stripe")
 
 [node name="WalkerSpawner" type="MultiplayerSpawner" parent="."]
 spawn_path = NodePath("../Walkers")
+
+[node name="Convoy" type="Node3D" parent="."]
+script = ExtResource("3_convoy")
+
+[node name="Vehicles" type="Node3D" parent="Convoy"]
+
+[node name="VehicleSpawner" type="MultiplayerSpawner" parent="Convoy"]
+spawn_path = NodePath("../Vehicles")
 
 [node name="Camera" type="Camera3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.866025, 0.5, 0, -0.5, 0.866025, 0, 10, 16)
