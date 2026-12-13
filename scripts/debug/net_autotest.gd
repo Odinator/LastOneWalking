@@ -4,12 +4,18 @@ extends Node
 ##   their walkers despawned; exits 0, or 1 on timeout.
 ## Client: walks with alternating feet and a turning aim until it has seen every other walker move,
 ##   then leaves: --autotest-exit=quit sends the quit notice, --autotest-exit=drop just drops.
+##   --autotest-exit=stop walks straight, then stops pressing until the server eliminates it;
+##   --autotest-exit=offroad walks straight, then walks off the road until the server eliminates it.
+##   Both then check the server ignores their foot presses and that they spectate, then quit.
 ## Lines starting with "SMOKE" are what the script checks.
 
 const MOVE_THRESHOLD := 1.0
 ## Client: keep walking this long after seeing everyone move, so the others can see us move too.
 const LINGER := 4.0
 const CONVOY_MIN_GAP := 3.0
+## Client: seconds of foot presses after elimination that must not move the body.
+const DOWN_CHECK := 2.0
+const DOWN_TOLERANCE := 0.2
 
 var expect_peers := 2
 var exit_mode := "quit"
@@ -30,6 +36,13 @@ var _convoy_logged := false
 var _convoy_moved := false
 var _convoy_first := {}
 var _convoy_min_gap := INF
+var _doomed := false  # client walked its last stretch and is waiting for elimination
+var _seen_warnings := {}  # "kind level" -> true
+var _doomed_count := 0  # set by --autotest-doomed: players that wait for a timer elimination
+var _next_ready := 0.0
+var _flow_logged := false
+var _down_since := -1.0
+var _down_position := Vector3.ZERO
 
 
 func configure(args: Dictionary, is_server: bool) -> void:
@@ -37,12 +50,14 @@ func configure(args: Dictionary, is_server: bool) -> void:
 	expect_peers = int(args.get("autotest-peers", "2"))
 	exit_mode = str(args.get("autotest-exit", "quit"))
 	timeout = float(args.get("autotest-timeout", "60"))
+	_doomed_count = int(args.get("autotest-doomed", "0"))
 
 
 func _ready() -> void:
 	if server_side:
 		Network.player_joined.connect(func(peer_id: int) -> void: _joined[peer_id] = true)
 		MatchEvents.player_eliminated.connect(_on_eliminated)
+		MatchEvents.player_warned.connect(_on_warned)
 
 
 func _process(delta: float) -> void:
@@ -91,6 +106,8 @@ func _track_convoy(walkers: Node) -> void:
 			_convoy_moved = true
 			_log("%s saw vehicles move" % _who())
 		for walker in walkers.get_children():
+			if walker.is_eliminated:
+				continue  # bodies stay where they fell
 			var gap: float = vehicle.global_position.distance_to(walker.global_position)
 			if gap < _convoy_min_gap:
 				_convoy_min_gap = gap
@@ -115,8 +132,29 @@ func _client_tick(walkers: Node) -> void:
 	if walker == null:
 		return
 	var input: WalkerInput = walker.get_node("WalkerInput")
-	input.aim_override = Vector2(sin(_elapsed * 0.5), -cos(_elapsed * 0.5))
-	if _elapsed >= _next_press:
+	var flow: MatchFlow = get_tree().root.get_node("Main/World/MatchFlow")
+	if flow.state == MatchFlow.State.LOBBY:
+		if not flow.ready_peers.has(me) and _elapsed >= _next_ready:
+			_next_ready = _elapsed + 1.0
+			flow.set_ready(true)
+		return
+	if not _flow_logged:
+		_flow_logged = true
+		_log("client %d sees match state %s" % [me, MatchFlow.State.keys()[flow.state]])
+	if flow.state == MatchFlow.State.COUNTDOWN:
+		return
+	if walker.is_eliminated:
+		_eliminated_tick(walker, input)
+		return
+	_track_own_warnings(walker)
+	if exit_mode == "stop" or exit_mode == "offroad":
+		# Straight up the road, so only the tested rule can eliminate this walker.
+		input.aim_override = Vector2(0, -1)
+		if _doomed and exit_mode == "offroad":
+			input.aim_override = _away_from_road(walker.global_position)
+	else:
+		input.aim_override = Vector2(sin(_elapsed * 0.5), -cos(_elapsed * 0.5))
+	if _elapsed >= _next_press and not (_doomed and exit_mode == "stop"):
 		input.press_foot(_foot)
 		_foot = 1 - _foot
 		# Strides chain back to back, so each press lands in the middle of the timing window before the
@@ -133,7 +171,58 @@ func _client_tick(walkers: Node) -> void:
 		_all_moved_at = _elapsed
 		_log("client %d saw %d other walkers move" % [me, others_moved])
 	if _all_moved_at >= 0.0 and _elapsed - _all_moved_at > LINGER:
-		_leave()
+		if exit_mode == "stop" or exit_mode == "offroad":
+			if not _doomed:
+				_doomed = true
+				_log("client %d %s" % [me, "stops walking" if exit_mode == "stop" else "walks off the road"])
+		elif _others_eliminated(walkers) >= _doomed_count:
+			# Stay in until the timed-out players are down, or the last one standing would end the match
+			# before their timers ran out.
+			_leave()
+
+
+func _others_eliminated(walkers: Node) -> int:
+	return walkers.get_children().filter(func(w: Node) -> bool: return w.is_eliminated).size()
+
+
+func _track_own_warnings(walker: Walker) -> void:
+	for pair in [["STOP", walker.stop_warning], ["OFF_ROAD", walker.offroad_warning]]:
+		var key: String = "%s %d" % pair
+		if pair[1] > 0 and not _seen_warnings.has(key):
+			_seen_warnings[key] = true
+			_log("client %d sees warning kind=%s level=%d" % [multiplayer.get_unique_id(), pair[0], pair[1]])
+
+
+## Direction from the nearest centreline point to the walker, on the ground plane.
+func _away_from_road(pos: Vector3) -> Vector2:
+	var map: RoadMap = get_tree().root.get_node("Main/World/Map")
+	var offset := pos - map.point_at(map.progress_at(pos))
+	var away := Vector2(offset.x, offset.z)
+	return away.normalized() if away.length() > 0.1 else Vector2(1, 0)
+
+
+## Eliminated client: keeps pressing feet (the server must ignore them), checks the body stays put and
+## the camera spectates, then quits.
+func _eliminated_tick(walker: Walker, input: WalkerInput) -> void:
+	var me := multiplayer.get_unique_id()
+	if _down_since < 0.0:
+		_down_since = _elapsed
+		_down_position = walker.global_position
+		var camera := walker.get_node_or_null("Camera")
+		var watching: int = camera._spectated_walker().peer_id if camera else -1
+		_log("client %d eliminated reason=%s, spectating P%d" % [me, MatchEvents.reason_name(walker.elimination_reason), watching])
+	if _elapsed >= _next_press:
+		input.press_foot(_foot)
+		_foot = 1 - _foot
+		_next_press = _elapsed + 0.4
+	if _elapsed - _down_since < DOWN_CHECK:
+		return
+	var moved := walker.global_position.distance_to(_down_position)
+	if moved > DOWN_TOLERANCE:
+		_log("FAIL client %d moved %.2f m after elimination" % [me, moved])
+	else:
+		_log("client %d stayed down after elimination" % me)
+	_leave()
 
 
 func _leave() -> void:
@@ -149,6 +238,10 @@ func _leave() -> void:
 func _on_eliminated(peer_id: int, reason: int) -> void:
 	_eliminated[peer_id] = reason
 	_log("server eliminated player=%d reason=%s" % [peer_id, MatchEvents.reason_name(reason)])
+
+
+func _on_warned(peer_id: int, kind: int, level: int) -> void:
+	_log("server warned player=%d kind=%s level=%d" % [peer_id, MatchEvents.warning_name(kind), level])
 
 
 func _finish(code: int, message: String) -> void:

@@ -31,12 +31,24 @@ properties/3/replication_mode = 2
 properties/4/path = NodePath(".:last_foot")
 properties/4/spawn = true
 properties/4/replication_mode = 2
-properties/5/path = NodePath(".:stamina")
+properties/5/path = NodePath(".:stop_warning")
 properties/5/spawn = true
 properties/5/replication_mode = 2
-properties/6/path = NodePath(".:fatigue")
+properties/6/path = NodePath(".:offroad_warning")
 properties/6/spawn = true
 properties/6/replication_mode = 2
+properties/7/path = NodePath(".:is_eliminated")
+properties/7/spawn = true
+properties/7/replication_mode = 2
+properties/8/path = NodePath(".:elimination_reason")
+properties/8/spawn = true
+properties/8/replication_mode = 2
+properties/9/path = NodePath(".:stamina")
+properties/9/spawn = true
+properties/9/replication_mode = 2
+properties/10/path = NodePath(".:fatigue")
+properties/10/spawn = true
+properties/10/replication_mode = 2
 
 [node name="Walker" type="CharacterBody3D"]
 script = ExtResource("1_walker")
