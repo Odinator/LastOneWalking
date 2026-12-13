@@ -5,6 +5,7 @@ Godot 4.3 project, ENet, authoritative dedicated server. Up to 64 players (`Walk
 ## Run
 - Dedicated server: `godot --headless --path . -- --server [--port=24680]` (headless without `--connect` also starts the server).
 - Client: `godot --path .` shows the join menu; `godot --path . -- --connect=127.0.0.1:24680` joins directly.
+- Solo practice (no second person needed): the menu's "Solo practice (with bots)" button, or `godot --path . -- --solo[=bots]`. `SoloSession` (`scripts/debug/solo_session.gd`) starts a headless server on a random port plus `WalkConfig.solo_bot_count` headless dummy clients (`--bot`, `scripts/debug/bot_player.gd`: readies up, follows the road centreline, presses feet on the stride rhythm), then joins; the child processes are killed when you leave. Press R to ready up.
 - First run on a fresh checkout: `godot --headless --path . --import` builds the `class_name` cache in `.godot/`.
 - Session smoke check: `powershell -File tools/net_smoke.ps1 -Godot <godot console exe>` (or set `GODOT`). One server and four clients; checks join, cross-client movement, QUIT, DISCONNECT, STOP_TIMEOUT and OFF_ROAD eliminations with escalating warnings, spectating, despawn.
 

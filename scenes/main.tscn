@@ -43,6 +43,10 @@ placeholder_text = "Port"
 layout_mode = 2
 text = "Join"
 
+[node name="Solo" type="Button" parent="Menu/Panel/Box"]
+layout_mode = 2
+text = "Solo practice (with bots)"
+
 [node name="Status" type="Label" parent="Menu/Panel/Box"]
 custom_minimum_size = Vector2(280, 0)
 layout_mode = 2

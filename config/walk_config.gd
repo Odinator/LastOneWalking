@@ -105,3 +105,11 @@ extends Resource
 @export var countdown_seconds: float = 5.0
 ## Seconds the win screen shows before everyone returns to the lobby.
 @export var win_screen_seconds: float = 10.0
+
+@export_group("Solo practice")
+## Dummy players the "Solo practice" button / --solo launches next to you (they keep the match at min_players_to_start).
+@export var solo_bot_count: int = 3
+## Seconds the local practice server gets to start listening before bots and the player connect.
+@export var solo_server_wait: float = 1.5
+## Bots aim at this point, metres further along the road centreline than they are.
+@export var bot_lookahead: float = 8.0
