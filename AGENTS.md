@@ -5,4 +5,5 @@ Instructions for every coding agent (Claude, Codex, Copilot, Gemini). CLAUDE.md 
 ## Run and test
 - Godot 4.3. Server: `godot --headless --path . -- --server`. Client: `godot --path .` (or `-- --connect=host:port`).
 - Session smoke check: `powershell -File tools/net_smoke.ps1 -Godot <godot console exe>`.
+- Road map check: `godot --headless --path . -s tools/road_map_check.gd` (road bounds query, start slots, barricade gaps; exit 1 on failure).
 - Networking layout and rules: [docs/agents/networking.md](docs/agents/networking.md).
