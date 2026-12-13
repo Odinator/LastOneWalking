@@ -8,11 +8,26 @@ const WALKER_SCENE := preload("res://scenes/walker/walker.tscn")
 const STEP := 1.0
 
 var _failures := 0
+var _world: Node
 
 
+# _init runs before root joins the tree, so _ready (and @onready vars) fire only later:
+# add the world here and run the checks on the first frame.
 func _init() -> void:
-	var world: Node = WORLD_SCENE.instantiate()
-	root.add_child(world)
+	_world = WORLD_SCENE.instantiate()
+	root.add_child(_world)
+	process_frame.connect(_run, CONNECT_ONE_SHOT)
+
+
+func _run() -> void:
+	# Watchdog: a script error aborts _run before quit(), so never let the check hang.
+	create_timer(30.0).timeout.connect(_on_timeout)
+	var world := _world
+	if world == null or not world.is_inside_tree() or world.map == null or world.config == null:
+		printerr("ROAD_CHECK failed: world scene did not become ready")
+		print("ROAD_CHECK FAIL (setup)")
+		quit(1)
+		return
 	var map: RoadMap = world.map
 	var cfg: WalkConfig = world.config
 	var half := cfg.road_width * 0.5
@@ -64,6 +79,12 @@ func _init() -> void:
 
 	print("ROAD_CHECK %s (%d failures)" % ["PASS" if _failures == 0 else "FAIL", _failures])
 	quit(0 if _failures == 0 else 1)
+
+
+func _on_timeout() -> void:
+	printerr("ROAD_CHECK failed: checks did not finish (script error?)")
+	print("ROAD_CHECK FAIL (timeout)")
+	quit(1)
 
 
 func _check(ok: bool, message: String) -> void:
