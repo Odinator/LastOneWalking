@@ -3,30 +3,56 @@ extends Node
 ## Sends the local player's aim direction and foot presses to the server, which applies them to the
 ## walker. Clients send inputs, never results. This node's authority is the owning peer, so the server
 ## only accepts these RPCs from that player.
+## Mouse: captured while playing; moving it left/right turns the aim (aim_yaw), up/down tilts the
+## camera (camera_pitch). Esc frees the cursor, a click captures it again.
 
 enum Foot { LEFT, RIGHT }
 
 ## Resend an unchanged aim this often, seconds, in case an unreliable packet was lost.
 const AIM_KEEPALIVE := 0.5
+const MIN_PITCH := -1.0
+const MAX_PITCH := 0.25
 
 ## Scripted tests set this to steer without a mouse. Zero means use the mouse.
 var aim_override := Vector2.ZERO
+## Local player's aim around Y, radians, same convention as Walker.rotation.y (0 = walk toward -Z).
+var aim_yaw := 0.0
+## Camera tilt, radians; negative looks down at the walker. Camera only, never sent.
+var camera_pitch := -0.3
 
 var _last_sent_aim := Vector2.ZERO
 var _since_aim_sent := 0.0
+var _local := false
 
 @onready var walker: Walker = get_parent()
 
 
 func _ready() -> void:
-	var local := is_multiplayer_authority() and Network.is_client()
-	set_process_unhandled_input(local)
-	set_physics_process(local)
+	_local = is_multiplayer_authority() and Network.is_client()
+	set_process_unhandled_input(_local)
+	set_physics_process(_local)
+	if _local:
+		aim_yaw = walker.sync_yaw
+		_capture_mouse(true)
+
+
+func _exit_tree() -> void:
+	if _local:
+		_capture_mouse(false)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# is_action_pressed ignores key echo, so holding a key sends one press.
-	if event.is_action_pressed("foot_left"):
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		var sensitivity := walker.config.mouse_sensitivity
+		aim_yaw = wrapf(aim_yaw - event.relative.x * sensitivity, -PI, PI)
+		camera_pitch = clampf(camera_pitch - event.relative.y * sensitivity, MIN_PITCH, MAX_PITCH)
+	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		_capture_mouse(true)
+	elif event.is_action_pressed("ui_cancel"):
+		_capture_mouse(false)
+	# is_action_pressed ignores key echo, so holding a key sends one press. The server also ignores
+	# the same foot twice in a row, so repeating a key does nothing either.
+	elif event.is_action_pressed("foot_left"):
 		press_foot(Foot.LEFT)
 	elif event.is_action_pressed("foot_right"):
 		press_foot(Foot.RIGHT)
@@ -49,21 +75,21 @@ func _physics_process(delta: float) -> void:
 	submit_aim.rpc_id(1, aim)
 
 
-## Direction from the walker to the mouse on the ground plane.
+## Walk direction on the ground plane (x, z) from the mouse-driven aim yaw.
 func _read_aim() -> Vector2:
 	if aim_override != Vector2.ZERO:
 		return aim_override.normalized()
-	var fallback := _last_sent_aim if _last_sent_aim != Vector2.ZERO else Vector2(0, -1)
-	var camera := get_viewport().get_camera_3d()
-	if camera == null:
-		return fallback
-	var mouse := get_viewport().get_mouse_position()
-	var ground := Plane(Vector3.UP, walker.global_position.y)
-	var hit: Variant = ground.intersects_ray(camera.project_ray_origin(mouse), camera.project_ray_normal(mouse))
-	if hit == null:
-		return fallback
-	var flat := Vector2(hit.x - walker.global_position.x, hit.z - walker.global_position.z)
-	return flat.normalized() if flat.length() > 0.1 else fallback
+	return yaw_to_aim(aim_yaw)
+
+
+static func yaw_to_aim(yaw: float) -> Vector2:
+	return Vector2(-sin(yaw), -cos(yaw))
+
+
+func _capture_mouse(capture: bool) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if capture else Input.MOUSE_MODE_VISIBLE
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")
