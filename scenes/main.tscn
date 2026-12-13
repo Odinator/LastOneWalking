@@ -45,7 +45,7 @@ text = "Join"
 
 [node name="Solo" type="Button" parent="Menu/Panel/Box"]
 layout_mode = 2
-text = "Solo practice (with bots)"
+text = "Host game"
 
 [node name="Status" type="Label" parent="Menu/Panel/Box"]
 custom_minimum_size = Vector2(280, 0)

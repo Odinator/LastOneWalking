@@ -27,7 +27,8 @@ func _ready() -> void:
 	args = parse_user_args(OS.get_cmdline_user_args())
 	port_edit.text = str(Network.config.port)
 	join_button.pressed.connect(_on_join_pressed)
-	solo_button.pressed.connect(_start_solo)
+	solo_button.pressed.connect(_start_solo.bind(0))
+	add_to_group("host_controls")
 	Network.connected_to_server.connect(_on_connected)
 	Network.connection_failed.connect(_back_to_menu.bind("Could not reach the server."))
 	Network.server_disconnected.connect(_back_to_menu.bind("Disconnected from the server."))
@@ -94,8 +95,8 @@ func _join(address: String, port: int) -> void:
 	status_label.text = "Connecting to %s:%d..." % [address, port]
 
 
-## Practice alone: spawns a local server and dummy bots, then joins like any other player.
-## bots < 0 uses WalkConfig.solo_bot_count.
+## Hosts a local server, spawns dummy bots, then joins like any other player. The Host game button
+## starts with no bots (add them and start from the lobby); bots < 0 uses WalkConfig.solo_bot_count.
 func _start_solo(bots: int = -1) -> void:
 	if solo != null:
 		return
@@ -103,10 +104,20 @@ func _start_solo(bots: int = -1) -> void:
 	var port := solo.start_server()
 	join_button.disabled = true
 	solo_button.disabled = true
-	status_label.text = "Starting practice server..."
+	status_label.text = "Starting server..."
 	await get_tree().create_timer(Network.config.solo_server_wait).timeout
 	solo.spawn_bots(bots if bots >= 0 else Network.config.solo_bot_count)
 	_join("127.0.0.1", port)
+
+
+## True while this game hosts its own server (Host game / --solo), so it can launch bots for it.
+func can_add_bot() -> bool:
+	return solo != null and solo.port > 0
+
+
+func add_bot() -> void:
+	if can_add_bot():
+		solo.spawn_bots(1)
 
 
 func _stop_solo() -> void:

@@ -27,6 +27,7 @@ var winner_name := ""
 var _alive := {}  # server: peer_id -> true while walking
 var _fallen_this_tick := {}  # server: peer_id -> road progress at elimination
 var _resolve_queued := false
+var _forced_start := false  # server: countdown began from request_start, so one player is enough
 var _timer := 0.0
 
 @onready var world: Node = get_parent()
@@ -67,6 +68,21 @@ func request_set_ready(value: bool) -> void:
 	_on_roster_changed()
 
 
+## Client: start the countdown now, without waiting for the other players or the minimum player count.
+func request_start_now() -> void:
+	request_start.rpc_id(1)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_start() -> void:
+	if not Network.is_server() or state != State.LOBBY:
+		return
+	if world.get_walker(multiplayer.get_remote_sender_id()) == null:
+		return
+	_forced_start = true
+	_enter(State.COUNTDOWN, config.countdown_seconds)
+
+
 func _process(delta: float) -> void:
 	if seconds_left > 0.0:
 		seconds_left = maxf(seconds_left - delta, 0.0)
@@ -97,7 +113,8 @@ func _on_roster_changed() -> void:
 				_enter(State.COUNTDOWN, config.countdown_seconds)
 				return
 		State.COUNTDOWN:
-			if connected.size() < config.min_players_to_start:
+			if connected.size() < (1 if _forced_start else config.min_players_to_start):
+				_forced_start = false
 				_enter(State.LOBBY, 0.0)
 				return
 		State.WALKING:
@@ -162,6 +179,7 @@ func _resolve() -> void:
 
 
 func _back_to_lobby() -> void:
+	_forced_start = false
 	ready_peers.clear()
 	_alive.clear()
 	MatchEvents.reset()
