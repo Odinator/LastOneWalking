@@ -29,6 +29,12 @@ func _initialize() -> void:
 		"test_tunables_come_from_shared_config",
 		"test_mouse_yaw_maps_to_walk_direction",
 		"test_stride_hint_text",
+		"test_stamina_drains_while_walking_and_regenerates_standing",
+		"test_low_stamina_narrows_window",
+		"test_fatigue_builds_and_shortens_stride_and_window",
+		"test_fixed_interval_macro_eventually_stumbles",
+		"test_fatigue_config_and_hud_text",
+		"test_reset_exertion_clears_lobby_fatigue",
 	]:
 		_current = test
 		_current_failed = false
@@ -49,6 +55,17 @@ func _config() -> WalkConfig:
 	config.late_grace = 1.0
 	config.late_speed_factor = 0.4
 	config.stumble_duration = 1.5
+	# Fatigue and stamina off so the rhythm tests above see fixed timing.
+	config.stamina_drain_rate = 0.0
+	config.fatigue_build_time = 1.0e9
+	return config
+
+
+func _tiring_config() -> WalkConfig:
+	var config := _config()
+	var shared: WalkConfig = load("res://config/walk_config.tres")
+	for property in ["stamina_drain_rate", "stamina_regen_rate", "stamina_window_min_factor", "fatigue_build_time", "fatigue_duration_min_factor", "fatigue_window_min_factor"]:
+		config.set(property, shared.get(property))
 	return config
 
 
@@ -220,3 +237,91 @@ func test_stride_hint_text() -> void:
 	_check(camera_script.stride_hint(Phase.STRIDING, LEFT) == "Next foot: E", "hint after Q")
 	_check(camera_script.stride_hint(Phase.LATE, RIGHT) == "Too slow - press Q!", "hint when late")
 	_check(camera_script.stride_hint(Phase.STUMBLING, RIGHT) == "Stumbled!", "hint when stumbling")
+
+
+func test_stamina_drains_while_walking_and_regenerates_standing() -> void:
+	var rhythm := StrideRhythm.new(_tiring_config())
+	rhythm.press(LEFT)
+	rhythm.advance(1.0)
+	_check(rhythm.stamina < 1.0, "stamina should drain while striding")
+	rhythm.advance(10.0)
+	rhythm.advance(10.0)
+	_check(rhythm.phase == Phase.IDLE, "walker should be standing")
+	_check(rhythm.stamina > 0.9, "stamina should regenerate while standing (got %.2f)" % rhythm.stamina)
+
+
+func test_low_stamina_narrows_window() -> void:
+	var config := _tiring_config()
+	var rhythm := StrideRhythm.new(config)
+	var full := rhythm.timing_window()
+	rhythm.stamina = 0.0
+	_check(is_equal_approx(rhythm.timing_window(), full * config.stamina_window_min_factor), "empty stamina should narrow the window to the min factor")
+	rhythm.stamina = 1.0
+	rhythm.press(LEFT)
+	rhythm.advance(rhythm.stride_duration() - 0.9)
+	rhythm.stamina = 0.0
+	_check(rhythm.press(RIGHT) == Result.IGNORED_EARLY, "tired walker should miss a press a fresh one would catch")
+	rhythm.stamina = 1.0
+	_check(rhythm.press(RIGHT) == Result.QUEUED, "fresh walker catches the same press")
+
+
+func test_fatigue_builds_and_shortens_stride_and_window() -> void:
+	var config := _tiring_config()
+	var rhythm := StrideRhythm.new(config)
+	var duration0 := rhythm.stride_duration()
+	var window0 := rhythm.timing_window()
+	rhythm.advance(config.fatigue_build_time / 2.0)
+	_check(rhythm.fatigue > 0.45 and rhythm.fatigue < 0.55, "fatigue should be about half at half the build time, got %.2f" % rhythm.fatigue)
+	rhythm.stamina = 1.0
+	var duration_half := rhythm.stride_duration()
+	var window_half := rhythm.timing_window()
+	rhythm.advance(config.fatigue_build_time)
+	rhythm.stamina = 1.0
+	_check(is_equal_approx(rhythm.fatigue, 1.0), "fatigue caps at 1")
+	_check(duration0 > duration_half and duration_half > rhythm.stride_duration(), "stride should keep shortening")
+	_check(window0 > window_half and window_half > rhythm.timing_window(), "window should keep narrowing")
+	_check(rhythm.stride_speed() > config.stride_distance / config.stride_duration, "shorter strides keep the stride distance, so pace rises")
+
+
+func test_fixed_interval_macro_eventually_stumbles() -> void:
+	var config := _tiring_config()
+	var rhythm := StrideRhythm.new(config)
+	# A macro tuned to a fresh walker: press at 0 s, then alternate feet every stride_duration from 1.5 s
+	# (inside the window).
+	var t := 0.0
+	var next_press := 0.0
+	var foot := LEFT
+	var first_stumble := -1.0
+	while t < config.fatigue_build_time * 2.0 and first_stumble < 0.0:
+		if t >= next_press:
+			rhythm.press(foot)
+			foot = RIGHT if foot == LEFT else LEFT
+			next_press = 1.5 if next_press == 0.0 else next_press + config.stride_duration
+		rhythm.advance(TICK)
+		t += TICK
+		if rhythm.phase == Phase.STUMBLING:
+			first_stumble = t
+	_check(first_stumble > 0.0, "a fixed-interval macro never stumbled")
+	_check(first_stumble > 30.0, "macro stumbled too early (%.0f s); fatigue should build slowly" % first_stumble)
+	_check(first_stumble < config.fatigue_build_time, "macro should stumble before fatigue is full (%.0f s)" % first_stumble)
+
+
+func test_fatigue_config_and_hud_text() -> void:
+	var shared: WalkConfig = load("res://config/walk_config.tres")
+	for property in ["stamina_drain_rate", "stamina_regen_rate", "stamina_window_min_factor", "fatigue_build_time", "fatigue_duration_min_factor", "fatigue_window_min_factor"]:
+		_check(property in shared, "walk_config.tres lacks %s" % property)
+	var camera_script := load("res://scripts/walker/third_person_camera.gd")
+	_check(camera_script.stamina_text(0.5, 0.25) == "Stamina 50%   Fatigue 25%", "stamina HUD text")
+
+
+func test_reset_exertion_clears_lobby_fatigue() -> void:
+	var rhythm := StrideRhythm.new(_tiring_config())
+	rhythm.press(LEFT)
+	rhythm.advance(300.0)
+	_check(rhythm.fatigue > 0.0, "fatigue should build over 300 s")
+	rhythm.reset_exertion()
+	_check(rhythm.fatigue == 0.0, "reset_exertion should clear fatigue")
+	_check(rhythm.stamina == 1.0, "reset_exertion should refill stamina")
+	_check(rhythm.elapsed == 0.0, "reset_exertion should clear elapsed match time")
+	var flow_source := FileAccess.get_file_as_string("res://scripts/match/match_flow.gd")
+	_check(flow_source.contains("rhythm.reset_exertion()"), "MatchFlow._start_walking should reset each walker's exertion")

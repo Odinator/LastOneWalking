@@ -126,7 +126,9 @@ func _start_walking() -> void:
 	MatchEvents.reset()
 	for id in _connected_ids():
 		_alive[id] = true
-		world.get_walker(id).can_walk = true
+		var walker: Walker = world.get_walker(id)
+		walker.rhythm.reset_exertion()
+		walker.can_walk = true
 	world.elimination_watch.active = true
 	world.elimination_watch.arm_all()
 	print("[match] walking, %d players" % _alive.size())

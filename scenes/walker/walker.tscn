@@ -43,6 +43,12 @@ properties/7/replication_mode = 2
 properties/8/path = NodePath(".:elimination_reason")
 properties/8/spawn = true
 properties/8/replication_mode = 2
+properties/9/path = NodePath(".:stamina")
+properties/9/spawn = true
+properties/9/replication_mode = 2
+properties/10/path = NodePath(".:fatigue")
+properties/10/spawn = true
+properties/10/replication_mode = 2
 
 [node name="Walker" type="CharacterBody3D"]
 script = ExtResource("1_walker")
