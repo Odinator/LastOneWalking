@@ -1,49 +1,48 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene format=3 uid="uid://ciavwq5q0br35"]
 
-[ext_resource type="Script" path="res://scripts/world/world.gd" id="1_world"]
-[ext_resource type="Script" path="res://scripts/world/road_map.gd" id="2_road"]
-[ext_resource type="Script" path="res://scripts/vehicle/vehicle_convoy.gd" id="3_convoy"]
-[ext_resource type="Script" path="res://scripts/match/elimination_watch.gd" id="4_watch"]
-
-[ext_resource type="Script" path="res://scripts/match/match_flow.gd" id="5_flow"]
+[ext_resource type="Script" uid="uid://1vyqth50qpsl" path="res://scripts/world/world.gd" id="1_world"]
+[ext_resource type="Script" uid="uid://b3oro7762twnm" path="res://scripts/world/road_map.gd" id="2_road"]
+[ext_resource type="Script" uid="uid://b33a3hyi7sx0s" path="res://scripts/vehicle/vehicle_convoy.gd" id="3_convoy"]
+[ext_resource type="Script" uid="uid://ehp18scfl5r" path="res://scripts/match/elimination_watch.gd" id="4_watch"]
+[ext_resource type="Script" uid="uid://eu0qjivrgqov" path="res://scripts/match/match_flow.gd" id="5_flow"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_stripe"]
 size = Vector3(16, 0.02, 0.3)
 
-[node name="World" type="Node3D"]
+[node name="World" type="Node3D" unique_id=719163419]
 script = ExtResource("1_world")
 
-[node name="Sun" type="DirectionalLight3D" parent="."]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=348912340]
 transform = Transform3D(1, 0, 0, 0, 0.707107, 0.707107, 0, -0.707107, 0.707107, 0, 10, 0)
 shadow_enabled = true
 
-[node name="Map" type="Node3D" parent="."]
+[node name="Map" type="Node3D" parent="." unique_id=1049372164]
 script = ExtResource("2_road")
 
-[node name="StartLine" type="Marker3D" parent="."]
+[node name="StartLine" type="Marker3D" parent="." unique_id=347699126]
 
-[node name="Stripe" type="MeshInstance3D" parent="StartLine"]
+[node name="Stripe" type="MeshInstance3D" parent="StartLine" unique_id=46921773]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, -1)
 mesh = SubResource("BoxMesh_stripe")
 
-[node name="Walkers" type="Node3D" parent="."]
+[node name="Walkers" type="Node3D" parent="." unique_id=1854250724]
 
-[node name="WalkerSpawner" type="MultiplayerSpawner" parent="."]
+[node name="WalkerSpawner" type="MultiplayerSpawner" parent="." unique_id=994274114]
 spawn_path = NodePath("../Walkers")
 
-[node name="EliminationWatch" type="Node" parent="."]
+[node name="EliminationWatch" type="Node" parent="." unique_id=748823623]
 script = ExtResource("4_watch")
 
-[node name="MatchFlow" type="Node" parent="."]
+[node name="MatchFlow" type="Node" parent="." unique_id=440208307]
 script = ExtResource("5_flow")
 
-[node name="Convoy" type="Node3D" parent="."]
+[node name="Convoy" type="Node3D" parent="." unique_id=744324600]
 script = ExtResource("3_convoy")
 
-[node name="Vehicles" type="Node3D" parent="Convoy"]
+[node name="Vehicles" type="Node3D" parent="Convoy" unique_id=2068210899]
 
-[node name="VehicleSpawner" type="MultiplayerSpawner" parent="Convoy"]
+[node name="VehicleSpawner" type="MultiplayerSpawner" parent="Convoy" unique_id=1061970676]
 spawn_path = NodePath("../Vehicles")
 
-[node name="Camera" type="Camera3D" parent="."]
+[node name="Camera" type="Camera3D" parent="." unique_id=1035425470]
 transform = Transform3D(1, 0, 0, 0, 0.866025, 0.5, 0, -0.5, 0.866025, 0, 10, 16)

@@ -1,13 +1,13 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://bdpoe82rtrphd"]
 
-[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" uid="uid://bl8mcldnpq28q" path="res://scripts/main.gd" id="1_main"]
 
-[node name="Main" type="Node"]
+[node name="Main" type="Node" unique_id=1863285857]
 script = ExtResource("1_main")
 
-[node name="Menu" type="CanvasLayer" parent="."]
+[node name="Menu" type="CanvasLayer" parent="." unique_id=674403773]
 
-[node name="Panel" type="PanelContainer" parent="Menu"]
+[node name="Panel" type="PanelContainer" parent="Menu" unique_id=126108436]
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
@@ -20,26 +20,26 @@ offset_bottom = 110.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Box" type="VBoxContainer" parent="Menu/Panel"]
+[node name="Box" type="VBoxContainer" parent="Menu/Panel" unique_id=84371170]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Title" type="Label" parent="Menu/Panel/Box"]
+[node name="Title" type="Label" parent="Menu/Panel/Box" unique_id=420413801]
 layout_mode = 2
 text = "Last One Walking"
 horizontal_alignment = 1
 
-[node name="Address" type="LineEdit" parent="Menu/Panel/Box"]
+[node name="Address" type="LineEdit" parent="Menu/Panel/Box" unique_id=169736923]
 layout_mode = 2
 text = "127.0.0.1"
 placeholder_text = "Server address"
 
-[node name="Port" type="LineEdit" parent="Menu/Panel/Box"]
+[node name="Port" type="LineEdit" parent="Menu/Panel/Box" unique_id=1633718558]
 layout_mode = 2
 text = "24680"
 placeholder_text = "Port"
 
-[node name="Join" type="Button" parent="Menu/Panel/Box"]
+[node name="Join" type="Button" parent="Menu/Panel/Box" unique_id=345687737]
 layout_mode = 2
 text = "Join"
 
@@ -47,7 +47,7 @@ text = "Join"
 layout_mode = 2
 text = "Host game"
 
-[node name="Status" type="Label" parent="Menu/Panel/Box"]
+[node name="Status" type="Label" parent="Menu/Panel/Box" unique_id=270262472]
 custom_minimum_size = Vector2(280, 0)
 layout_mode = 2
 horizontal_alignment = 1

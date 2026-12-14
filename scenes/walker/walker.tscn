@@ -1,8 +1,8 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene format=3 uid="uid://dhwxf48i75a3f"]
 
-[ext_resource type="Script" path="res://scripts/walker/walker.gd" id="1_walker"]
-[ext_resource type="Script" path="res://scripts/walker/walker_input.gd" id="2_input"]
-[ext_resource type="Script" path="res://scripts/walker/third_person_camera.gd" id="3_camera"]
+[ext_resource type="Script" uid="uid://bv6n46tfgphj8" path="res://scripts/walker/walker.gd" id="1_walker"]
+[ext_resource type="Script" uid="uid://vtr5q2xjxmg8" path="res://scripts/walker/walker_input.gd" id="2_input"]
+[ext_resource type="Script" uid="uid://6duqnehkplnt" path="res://scripts/walker/third_person_camera.gd" id="3_camera"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.35
@@ -50,33 +50,33 @@ properties/10/path = NodePath(".:fatigue")
 properties/10/spawn = true
 properties/10/replication_mode = 2
 
-[node name="Walker" type="CharacterBody3D"]
+[node name="Walker" type="CharacterBody3D" unique_id=1306607562]
 script = ExtResource("1_walker")
 
-[node name="Collision" type="CollisionShape3D" parent="."]
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1528951406]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("CapsuleShape3D_body")
 
-[node name="Body" type="MeshInstance3D" parent="."]
+[node name="Body" type="MeshInstance3D" parent="." unique_id=1190683877]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 mesh = SubResource("CapsuleMesh_body")
 
-[node name="Nose" type="MeshInstance3D" parent="."]
+[node name="Nose" type="MeshInstance3D" parent="." unique_id=713831617]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -0.4)
 mesh = SubResource("BoxMesh_nose")
 
-[node name="NameLabel" type="Label3D" parent="."]
+[node name="NameLabel" type="Label3D" parent="." unique_id=635815276]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
 billboard = 1
 text = "P1"
 
-[node name="StateSync" type="MultiplayerSynchronizer" parent="."]
+[node name="StateSync" type="MultiplayerSynchronizer" parent="." unique_id=1074218279]
 replication_interval = 0.05
 replication_config = SubResource("SceneReplicationConfig_state")
 
-[node name="WalkerInput" type="Node" parent="."]
+[node name="WalkerInput" type="Node" parent="." unique_id=1763156966]
 script = ExtResource("2_input")
 
-[node name="Camera" type="Camera3D" parent="."]
+[node name="Camera" type="Camera3D" parent="." unique_id=1352446865]
 top_level = true
 script = ExtResource("3_camera")

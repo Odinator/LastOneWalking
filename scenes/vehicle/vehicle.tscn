@@ -1,12 +1,9 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene format=3 uid="uid://31qyvl5aobyk"]
 
-[ext_resource type="Script" path="res://scripts/vehicle/vehicle.gd" id="1_vehicle"]
+[ext_resource type="Script" uid="uid://c2lmga4rpm1ro" path="res://scripts/vehicle/vehicle.gd" id="1_vehicle"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_olive"]
 albedo_color = Color(0.28, 0.34, 0.2, 1)
-
-[sub_resource type="StandardMaterial3D" id="Mat_dark"]
-albedo_color = Color(0.1, 0.1, 0.1, 1)
 
 [sub_resource type="BoxMesh" id="Mesh_hull"]
 material = SubResource("Mat_olive")
@@ -14,12 +11,13 @@ size = Vector3(2.4, 1.1, 5.5)
 
 [sub_resource type="BoxMesh" id="Mesh_cab"]
 material = SubResource("Mat_olive")
-size = Vector3(2.2, 0.9, 2.0)
+size = Vector3(2.2, 0.9, 2)
+
+[sub_resource type="StandardMaterial3D" id="Mat_dark"]
+albedo_color = Color(0.1, 0.1, 0.1, 1)
 
 [sub_resource type="CylinderMesh" id="Mesh_wheel"]
 material = SubResource("Mat_dark")
-top_radius = 0.5
-bottom_radius = 0.5
 height = 0.4
 
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_state"]
@@ -30,33 +28,33 @@ properties/1/path = NodePath(".:sync_yaw")
 properties/1/spawn = true
 properties/1/replication_mode = 1
 
-[node name="Vehicle" type="Node3D"]
+[node name="Vehicle" type="Node3D" unique_id=457962801]
 script = ExtResource("1_vehicle")
 
-[node name="Hull" type="MeshInstance3D" parent="."]
+[node name="Hull" type="MeshInstance3D" parent="." unique_id=1617585669]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
 mesh = SubResource("Mesh_hull")
 
-[node name="Cab" type="MeshInstance3D" parent="."]
+[node name="Cab" type="MeshInstance3D" parent="." unique_id=1586494514]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -1.2)
 mesh = SubResource("Mesh_cab")
 
-[node name="WheelFL" type="MeshInstance3D" parent="."]
+[node name="WheelFL" type="MeshInstance3D" parent="." unique_id=22439670]
 transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -1.25, 0.5, -1.8)
 mesh = SubResource("Mesh_wheel")
 
-[node name="WheelFR" type="MeshInstance3D" parent="."]
+[node name="WheelFR" type="MeshInstance3D" parent="." unique_id=1868515324]
 transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 1.25, 0.5, -1.8)
 mesh = SubResource("Mesh_wheel")
 
-[node name="WheelRL" type="MeshInstance3D" parent="."]
+[node name="WheelRL" type="MeshInstance3D" parent="." unique_id=926851071]
 transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -1.25, 0.5, 1.8)
 mesh = SubResource("Mesh_wheel")
 
-[node name="WheelRR" type="MeshInstance3D" parent="."]
+[node name="WheelRR" type="MeshInstance3D" parent="." unique_id=911713677]
 transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 1.25, 0.5, 1.8)
 mesh = SubResource("Mesh_wheel")
 
-[node name="StateSync" type="MultiplayerSynchronizer" parent="."]
+[node name="StateSync" type="MultiplayerSynchronizer" parent="." unique_id=926930488]
 replication_interval = 0.05
 replication_config = SubResource("SceneReplicationConfig_state")
