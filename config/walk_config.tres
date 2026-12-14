@@ -1,38 +1,8 @@
-[gd_resource type="Resource" script_class="WalkConfig" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="WalkConfig" format=3 uid="uid://cneub2xu4rlrs"]
 
-[ext_resource type="Script" path="res://config/walk_config.gd" id="1_cfg"]
+[ext_resource type="Script" uid="uid://dgl54fsk6keos" path="res://config/walk_config.gd" id="1_cfg"]
 
 [resource]
 script = ExtResource("1_cfg")
-port = 24680
-max_players = 64
-start_columns = 8
-start_spacing = 1.5
-aim_send_rate = 20.0
-state_send_interval = 0.05
-stride_duration = 2.0
-stride_distance = 2.8
-timing_window = 1.0
-late_grace = 1.0
-late_speed_factor = 0.4
-stumble_duration = 1.5
-stamina_drain_rate = 0.008
-stamina_regen_rate = 0.05
-stamina_window_min_factor = 0.6
-fatigue_build_time = 600.0
-fatigue_duration_min_factor = 0.6
-fatigue_window_min_factor = 0.5
-mouse_sensitivity = 0.003
-vehicle_count = 2
-vehicle_follow_distance = 20.0
-vehicle_spacing = 9.0
-vehicle_max_speed = 6.0
-vehicle_catchup_gain = 1.5
-min_pace = 0.5
-pace_window = 3.0
-stop_timeout = 10.0
 stop_warning_times = PackedFloat32Array(3, 6, 8.5)
-stop_start_grace = 20.0
-watch_interval = 0.1
-offroad_timeout = 10.0
 offroad_warning_times = PackedFloat32Array(0.5, 4, 7)
