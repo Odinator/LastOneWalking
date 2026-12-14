@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://b3oro7762twnm" path="res://scripts/world/road_map.gd" id="2_road"]
 [ext_resource type="Script" uid="uid://b33a3hyi7sx0s" path="res://scripts/vehicle/vehicle_convoy.gd" id="3_convoy"]
 [ext_resource type="Script" uid="uid://ehp18scfl5r" path="res://scripts/match/elimination_watch.gd" id="4_watch"]
-[ext_resource type="Script" uid="uid://eu0qjivrgqov" path="res://scripts/match/match_flow.gd" id="5_flow"]
+[ext_resource type="Script" uid="uid://w2ig61maq1fo" path="res://scripts/match/match_flow.gd" id="5_flow"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_stripe"]
 size = Vector3(16, 0.02, 0.3)
