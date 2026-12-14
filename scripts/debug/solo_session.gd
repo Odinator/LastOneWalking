@@ -10,7 +10,7 @@ var _pids: Array[int] = []
 
 ## Launches the server and returns its port. Call spawn_bots() once it has had time to listen.
 func start_server() -> int:
-	port = Network.config.port + 1 + randi() % 200
+	port = Autoloads.network().config.port + 1 + randi() % 200
 	_spawn(["--headless", "--", "--server", "--port=%d" % port])
 	return port
 

@@ -29,7 +29,7 @@ var _spectate_id := 0
 
 
 func _ready() -> void:
-	if not walker.is_local() or Network.is_server():
+	if not walker.is_local() or Autoloads.network().is_server():
 		queue_free()
 		return
 	top_level = true

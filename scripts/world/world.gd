@@ -22,9 +22,9 @@ func _ready() -> void:
 	spawner.spawn_function = _spawn_walker
 	spawner.spawn_limit = config.max_players
 	# Network only emits these on the server.
-	Network.player_joined.connect(_on_player_joined)
-	Network.player_left.connect(_on_player_left)
-	MatchEvents.player_eliminated.connect(_on_player_eliminated)
+	Autoloads.network().player_joined.connect(_on_player_joined)
+	Autoloads.network().player_left.connect(_on_player_left)
+	Autoloads.events().player_eliminated.connect(_on_player_eliminated)
 
 
 ## Server-side off-road check: true while the position is within the road bounds.

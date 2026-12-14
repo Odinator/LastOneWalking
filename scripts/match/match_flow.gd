@@ -31,14 +31,15 @@ var _forced_start := false  # server: countdown began from request_start, so one
 var _timer := 0.0
 
 @onready var world: Node = get_parent()
+@onready var _watch: EliminationWatch = $"../EliminationWatch"
 
 
 func _ready() -> void:
-	if Network.is_server():
-		Network.player_joined.connect(_on_player_joined)
-		Network.player_left.connect(func(_id: int, _reason: int) -> void: _on_roster_changed.call_deferred())
-		MatchEvents.player_eliminated.connect(_on_player_eliminated)
-		world.elimination_watch.active = false
+	if Autoloads.network().is_server():
+		Autoloads.network().player_joined.connect(_on_player_joined)
+		Autoloads.network().player_left.connect(func(_id: int, _reason: int) -> void: _on_roster_changed.call_deferred())
+		Autoloads.events().player_eliminated.connect(_on_player_eliminated)
+		_watch.active = false
 	if DisplayServer.get_name() != "headless":
 		add_child(MatchHud.new())
 
@@ -56,7 +57,7 @@ func set_ready(value: bool) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_set_ready(value: bool) -> void:
-	if not Network.is_server() or state != State.LOBBY:
+	if not Autoloads.network().is_server() or state != State.LOBBY:
 		return
 	var sender := multiplayer.get_remote_sender_id()
 	if world.get_walker(sender) == null:
@@ -75,7 +76,7 @@ func request_start_now() -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_start() -> void:
-	if not Network.is_server() or state != State.LOBBY:
+	if not Autoloads.network().is_server() or state != State.LOBBY:
 		return
 	if world.get_walker(multiplayer.get_remote_sender_id()) == null:
 		return
@@ -86,7 +87,7 @@ func request_start() -> void:
 func _process(delta: float) -> void:
 	if seconds_left > 0.0:
 		seconds_left = maxf(seconds_left - delta, 0.0)
-	if not Network.is_server():
+	if not Autoloads.network().is_server():
 		return
 	if state == State.COUNTDOWN or state == State.WIN_SCREEN:
 		_timer -= delta
@@ -103,7 +104,7 @@ func _on_player_joined(peer_id: int) -> void:
 
 
 func _on_roster_changed() -> void:
-	if not Network.is_server():
+	if not Autoloads.network().is_server():
 		return
 	var connected := _connected_ids()
 	ready_peers = ready_peers.filter(func(id: int) -> bool: return connected.has(id))
@@ -140,14 +141,14 @@ func _enter(new_state: int, seconds: float) -> void:
 func _start_walking() -> void:
 	_alive.clear()
 	_fallen_this_tick.clear()
-	MatchEvents.reset()
+	Autoloads.events().reset()
 	for id in _connected_ids():
 		_alive[id] = true
 		var walker: Walker = world.get_walker(id)
 		walker.rhythm.reset_exertion()
 		walker.can_walk = true
-	world.elimination_watch.active = true
-	world.elimination_watch.arm_all()
+	_watch.active = true
+	_watch.arm_all()
 	print("[match] walking, %d players" % _alive.size())
 	_enter(State.WALKING, 0.0)
 
@@ -173,7 +174,7 @@ func _resolve() -> void:
 		return
 	winner_id = result
 	winner_name = MatchRules.player_name(result) if result != MatchRules.NO_WINNER else ""
-	world.elimination_watch.active = false
+	_watch.active = false
 	print("[match] over, winner=%s" % (winner_name if winner_name != "" else "none"))
 	_enter(State.WIN_SCREEN, config.win_screen_seconds)
 
@@ -182,7 +183,7 @@ func _back_to_lobby() -> void:
 	_forced_start = false
 	ready_peers.clear()
 	_alive.clear()
-	MatchEvents.reset()
+	Autoloads.events().reset()
 	winner_id = MatchRules.NO_WINNER
 	winner_name = ""
 	world.respawn_all()

@@ -21,7 +21,7 @@ var _grid_rear_z := -INF
 
 func _ready() -> void:
 	spawner.spawn_function = _spawn_vehicle
-	if Network.is_server():
+	if Autoloads.network().is_server():
 		_spawn_all.call_deferred()
 
 
@@ -54,7 +54,7 @@ func _pack_rear() -> Variant:
 
 
 func _physics_process(delta: float) -> void:
-	if not Network.is_server() or _trail.is_empty():
+	if not Autoloads.network().is_server() or _trail.is_empty():
 		return
 	var rear: Variant = _pack_rear()
 	if rear == null:

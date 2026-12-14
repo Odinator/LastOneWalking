@@ -112,7 +112,7 @@ func eliminate(reason: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not Network.is_server() or is_eliminated:
+	if not Autoloads.network().is_server() or is_eliminated:
 		return
 	var direction := Vector3(aim_direction.x, 0, aim_direction.y)
 	var was_stumbling := stride_phase == StrideRhythm.Phase.STUMBLING
@@ -134,7 +134,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if Network.is_server():
+	if Autoloads.network().is_server():
 		return
 	var weight := 1.0 - exp(-SMOOTHING * delta)
 	# Snap on big jumps (e.g. a late joiner spawned at the start slot sees the current position).

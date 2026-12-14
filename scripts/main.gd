@@ -25,13 +25,13 @@ var solo: SoloSession
 
 func _ready() -> void:
 	args = parse_user_args(OS.get_cmdline_user_args())
-	port_edit.text = str(Network.config.port)
+	port_edit.text = str(Autoloads.network().config.port)
 	join_button.pressed.connect(_on_join_pressed)
 	solo_button.pressed.connect(_start_solo.bind(0))
 	add_to_group("host_controls")
-	Network.connected_to_server.connect(_on_connected)
-	Network.connection_failed.connect(_back_to_menu.bind("Could not reach the server."))
-	Network.server_disconnected.connect(_back_to_menu.bind("Disconnected from the server."))
+	Autoloads.network().connected_to_server.connect(_on_connected)
+	Autoloads.network().connection_failed.connect(_back_to_menu.bind("Could not reach the server."))
+	Autoloads.network().server_disconnected.connect(_back_to_menu.bind("Disconnected from the server."))
 
 	var server := wants_server()
 	if args.has("autotest") or args.has("autotest-peers"):
@@ -43,12 +43,12 @@ func _ready() -> void:
 		add_child(BotPlayer.new())
 
 	if server:
-		_start_server(int(args.get("port", Network.config.port)))
+		_start_server(int(args.get("port", Autoloads.network().config.port)))
 	elif args.has("solo"):
 		_start_solo(solo_bots(args))
 	elif args.has("connect"):
 		var target: PackedStringArray = str(args["connect"]).rsplit(":", true, 1)
-		_join(target[0], int(target[1]) if target.size() > 1 else Network.config.port)
+		_join(target[0], int(target[1]) if target.size() > 1 else Autoloads.network().config.port)
 
 
 func wants_server() -> bool:
@@ -76,7 +76,7 @@ static func parse_user_args(user_args: PackedStringArray) -> Dictionary:
 
 func _start_server(port: int) -> void:
 	menu.hide()
-	var err := Network.host(port)
+	var err: int = Autoloads.network().host(port)
 	if err != OK:
 		printerr("[server] could not listen on port %d: %s" % [port, error_string(err)])
 		get_tree().quit(1)
@@ -87,7 +87,7 @@ func _start_server(port: int) -> void:
 func _join(address: String, port: int) -> void:
 	# The world must exist before the server starts replicating walkers to us.
 	_load_world()
-	var err := Network.join(address, port)
+	var err: int = Autoloads.network().join(address, port)
 	if err != OK:
 		_back_to_menu("Could not start the client: %s" % error_string(err))
 		return
@@ -105,8 +105,8 @@ func _start_solo(bots: int = -1) -> void:
 	join_button.disabled = true
 	solo_button.disabled = true
 	status_label.text = "Starting server..."
-	await get_tree().create_timer(Network.config.solo_server_wait).timeout
-	solo.spawn_bots(bots if bots >= 0 else Network.config.solo_bot_count)
+	await get_tree().create_timer(Autoloads.network().config.solo_server_wait).timeout
+	solo.spawn_bots(bots if bots >= 0 else Autoloads.network().config.solo_bot_count)
 	_join("127.0.0.1", port)
 
 

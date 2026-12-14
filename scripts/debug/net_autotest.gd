@@ -55,9 +55,9 @@ func configure(args: Dictionary, is_server: bool) -> void:
 
 func _ready() -> void:
 	if server_side:
-		Network.player_joined.connect(func(peer_id: int) -> void: _joined[peer_id] = true)
-		MatchEvents.player_eliminated.connect(_on_eliminated)
-		MatchEvents.player_warned.connect(_on_warned)
+		Autoloads.network().player_joined.connect(func(peer_id: int) -> void: _joined[peer_id] = true)
+		Autoloads.events().player_eliminated.connect(_on_eliminated)
+		Autoloads.events().player_warned.connect(_on_warned)
 
 
 func _process(delta: float) -> void:
@@ -93,7 +93,7 @@ func _track_convoy(walkers: Node) -> void:
 	var vehicles := get_tree().root.get_node_or_null("Main/World/Convoy/Vehicles")
 	if vehicles == null:
 		return
-	var expected: int = Network.config.vehicle_count
+	var expected: int = Autoloads.network().config.vehicle_count
 	if vehicles.get_child_count() != expected:
 		return
 	if not _convoy_logged:
@@ -125,7 +125,7 @@ func _server_tick(walkers: Node) -> void:
 
 
 func _client_tick(walkers: Node) -> void:
-	if not Network.is_client():
+	if not Autoloads.network().is_client():
 		return
 	var me := multiplayer.get_unique_id()
 	var walker := walkers.get_node_or_null(str(me))
@@ -159,7 +159,7 @@ func _client_tick(walkers: Node) -> void:
 		_foot = 1 - _foot
 		# Strides chain back to back, so each press lands in the middle of the timing window before the
 		# current stride ends: first gap stride - window/2, then one press per stride_duration.
-		var config := Network.config
+		var config: WalkConfig = Autoloads.network().config
 		_presses += 1
 		if _presses == 1:
 			_next_press = _elapsed + config.stride_duration - config.timing_window * 0.5
@@ -210,7 +210,7 @@ func _eliminated_tick(walker: Walker, input: WalkerInput) -> void:
 		_down_position = walker.global_position
 		var camera := walker.get_node_or_null("Camera")
 		var watching: int = camera._spectated_walker().peer_id if camera else -1
-		_log("client %d eliminated reason=%s, spectating P%d" % [me, MatchEvents.reason_name(walker.elimination_reason), watching])
+		_log("client %d eliminated reason=%s, spectating P%d" % [me, Autoloads.events().reason_name(walker.elimination_reason), watching])
 	if _elapsed >= _next_press:
 		input.press_foot(_foot)
 		_foot = 1 - _foot
@@ -229,19 +229,19 @@ func _leave() -> void:
 	_finished = true
 	_log("client %d leaving (%s)" % [multiplayer.get_unique_id(), exit_mode])
 	if exit_mode == "drop":
-		Network.close()
+		Autoloads.network().close()
 	else:
-		await Network.leave()
+		await Autoloads.network().leave()
 	get_tree().quit(0)
 
 
 func _on_eliminated(peer_id: int, reason: int) -> void:
 	_eliminated[peer_id] = reason
-	_log("server eliminated player=%d reason=%s" % [peer_id, MatchEvents.reason_name(reason)])
+	_log("server eliminated player=%d reason=%s" % [peer_id, Autoloads.events().reason_name(reason)])
 
 
 func _on_warned(peer_id: int, kind: int, level: int) -> void:
-	_log("server warned player=%d kind=%s level=%d" % [peer_id, MatchEvents.warning_name(kind), level])
+	_log("server warned player=%d kind=%s level=%d" % [peer_id, Autoloads.events().warning_name(kind), level])
 
 
 func _finish(code: int, message: String) -> void:

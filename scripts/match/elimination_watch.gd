@@ -29,7 +29,7 @@ func get_timers(peer_id: int) -> EliminationTimers:
 
 
 func _physics_process(delta: float) -> void:
-	if not Network.is_server() or not active:
+	if not Autoloads.network().is_server() or not active:
 		return
 	_since_check += delta
 	if _since_check < config.watch_interval:
@@ -47,15 +47,15 @@ func _check(walker: Walker, timers: EliminationTimers, step: float) -> void:
 	var pos := walker.global_position
 	var ran_out := timers.update(step, pos, world.is_on_road(pos))
 	if timers.stop_level > walker.stop_warning:
-		MatchEvents.report_warning(walker.peer_id, MatchEvents.Warning.STOP, timers.stop_level)
+		Autoloads.events().report_warning(walker.peer_id, Autoloads.events_script().Warning.STOP, timers.stop_level)
 	if timers.offroad_level > walker.offroad_warning:
-		MatchEvents.report_warning(walker.peer_id, MatchEvents.Warning.OFF_ROAD, timers.offroad_level)
+		Autoloads.events().report_warning(walker.peer_id, Autoloads.events_script().Warning.OFF_ROAD, timers.offroad_level)
 	walker.stop_warning = timers.stop_level
 	walker.offroad_warning = timers.offroad_level
 	if ran_out == EliminationTimers.Kind.STOP:
-		MatchEvents.report_elimination(walker.peer_id, MatchEvents.Reason.STOP_TIMEOUT)
+		Autoloads.events().report_elimination(walker.peer_id, Autoloads.events_script().Reason.STOP_TIMEOUT)
 	elif ran_out == EliminationTimers.Kind.OFF_ROAD:
-		MatchEvents.report_elimination(walker.peer_id, MatchEvents.Reason.OFF_ROAD)
+		Autoloads.events().report_elimination(walker.peer_id, Autoloads.events_script().Reason.OFF_ROAD)
 
 
 func _timers_for(walker: Walker) -> EliminationTimers:

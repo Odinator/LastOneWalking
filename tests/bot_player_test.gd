@@ -16,6 +16,7 @@ var _map: RoadMap
 func _initialize() -> void:
 	_map = RoadMap.new()
 	root.add_child(_map)
+	await process_frame  # let the map run _ready (generates the centreline and barricades)
 	for test in [
 		"test_aim_target_is_on_the_open_side_and_clear_of_every_barricade",
 		"test_bot_steers_clear_while_driving_past_barricades",

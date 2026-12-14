@@ -16,12 +16,12 @@ var _last_state := -1
 
 
 func _ready() -> void:
-	_rhythm = StrideRhythm.new(Network.config)
+	_rhythm = StrideRhythm.new(Autoloads.network().config)
 
 
 func _process(delta: float) -> void:
 	_elapsed += delta
-	if not Network.is_client():
+	if not Autoloads.network().is_client():
 		return
 	var world := get_tree().root.get_node_or_null("Main/World")
 	if world == null:
@@ -44,7 +44,7 @@ func _process(delta: float) -> void:
 		return
 	var input: WalkerInput = walker.get_node("WalkerInput")
 	var map: RoadMap = world.get_node("Map")
-	input.aim_override = aim_toward(walker.global_position, aim_target(map, Network.config, map.progress_at(walker.global_position)))
+	input.aim_override = aim_toward(walker.global_position, aim_target(map, Autoloads.network().config, map.progress_at(walker.global_position)))
 	if _elapsed >= _next_press:
 		input.press_foot(_foot)
 		_foot = 1 - _foot
