@@ -17,15 +17,15 @@ var _eliminated := {}
 
 
 func report_elimination(peer_id: int, reason: int) -> void:
-	if not Network.is_server() or _eliminated.has(peer_id):
+	if not Autoloads.network().is_server() or _eliminated.has(peer_id):
 		return
 	_eliminated[peer_id] = reason
-	print("[match] player %d eliminated (%s)" % [peer_id, MatchEvents.reason_name(reason)])
+	print("[match] player %d eliminated (%s)" % [peer_id, reason_name(reason)])
 	player_eliminated.emit(peer_id, reason)
 
 
 func report_warning(peer_id: int, kind: int, level: int) -> void:
-	if not Network.is_server() or _eliminated.has(peer_id):
+	if not Autoloads.network().is_server() or _eliminated.has(peer_id):
 		return
 	print("[match] player %d warning %d (%s)" % [peer_id, level, warning_name(kind)])
 	player_warned.emit(peer_id, kind, level)

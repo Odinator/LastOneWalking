@@ -61,7 +61,7 @@ func host(port: int = -1) -> Error:
 	multiplayer.multiplayer_peer = peer
 	role = Role.SERVER
 	_quit_notices.clear()
-	MatchEvents.reset()
+	Autoloads.events().reset()
 	print("[server] listening on port %d, max %d players" % [port, config.max_players])
 	server_started.emit(port)
 	return OK
@@ -114,10 +114,10 @@ func _on_peer_connected(peer_id: int) -> void:
 func _on_peer_disconnected(peer_id: int) -> void:
 	if not is_server():
 		return
-	var reason: int = MatchEvents.Reason.QUIT if _quit_notices.has(peer_id) else MatchEvents.Reason.DISCONNECT
+	var reason: int = Autoloads.events_script().Reason.QUIT if _quit_notices.has(peer_id) else Autoloads.events_script().Reason.DISCONNECT
 	_quit_notices.erase(peer_id)
-	print("[server] player %d left (%s)" % [peer_id, MatchEvents.reason_name(reason)])
-	MatchEvents.report_elimination(peer_id, reason)
+	print("[server] player %d left (%s)" % [peer_id, Autoloads.events().reason_name(reason)])
+	Autoloads.events().report_elimination(peer_id, reason)
 	player_left.emit(peer_id, reason)
 
 

@@ -32,7 +32,7 @@ var _local := false
 
 
 func _ready() -> void:
-	_local = is_multiplayer_authority() and Network.is_client()
+	_local = is_multiplayer_authority() and Autoloads.network().is_client()
 	set_process_unhandled_input(_local)
 	set_physics_process(_local)
 	if _local:
@@ -104,13 +104,13 @@ func _capture_mouse(capture: bool) -> void:
 
 @rpc("authority", "call_remote", "unreliable_ordered")
 func submit_aim(aim: Vector2) -> void:
-	if not Network.is_server() or not aim.is_finite() or aim.length_squared() < 0.0001:
+	if not Autoloads.network().is_server() or not aim.is_finite() or aim.length_squared() < 0.0001:
 		return
 	walker.apply_aim(aim.normalized())
 
 
 @rpc("authority", "call_remote", "reliable")
 func submit_foot(foot: int) -> void:
-	if not Network.is_server() or (foot != Foot.LEFT and foot != Foot.RIGHT):
+	if not Autoloads.network().is_server() or (foot != Foot.LEFT and foot != Foot.RIGHT):
 		return
 	walker.apply_foot_press(foot)

@@ -44,7 +44,7 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
-	if not Network.is_client() or _flow.state != MatchFlow.State.LOBBY:
+	if not Autoloads.network().is_client() or _flow.state != MatchFlow.State.LOBBY:
 		return
 	match event.keycode:
 		KEY_R:
@@ -56,14 +56,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
-	_label.text = text_for(_flow, multiplayer.get_unique_id() if Network.is_client() else 0)
-	var in_lobby: bool = Network.is_client() and _flow.state == MatchFlow.State.LOBBY
+	_label.text = text_for(_flow, multiplayer.get_unique_id() if Autoloads.network().is_client() else 0)
+	var in_lobby: bool = Autoloads.network().is_client() and _flow.state == MatchFlow.State.LOBBY
 	_buttons.visible = in_lobby
 	_bot_button.visible = in_lobby and _host() != null
 
 
 func _start_now() -> void:
-	if Network.is_client() and _flow.state == MatchFlow.State.LOBBY:
+	if Autoloads.network().is_client() and _flow.state == MatchFlow.State.LOBBY:
 		_flow.request_start_now()
 
 

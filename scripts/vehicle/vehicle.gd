@@ -39,7 +39,7 @@ func drive_toward(target: Vector3, speed: float, delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if Network.is_server():
+	if Autoloads.network().is_server():
 		return
 	var weight := 1.0 - exp(-SMOOTHING * delta)
 	if position.distance_to(sync_position) > SNAP_DISTANCE:
