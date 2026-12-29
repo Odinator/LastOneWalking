@@ -43,6 +43,11 @@ func stride_duration() -> float:
 	return maxf(config.stride_duration * lerpf(1.0, config.fatigue_duration_min_factor, fatigue), MIN_PHASE)
 
 
+## Seconds after a stride ends in which the other foot still recovers. Full when rested, shrinks with fatigue.
+func late_grace() -> float:
+	return config.late_grace * lerpf(1.0, config.fatigue_late_grace_min_factor, fatigue)
+
+
 ## Seconds before a stride ends in which the other foot continues it. Low stamina and fatigue narrow it.
 func timing_window() -> float:
 	var factor := lerpf(config.stamina_window_min_factor, 1.0, stamina) * lerpf(1.0, config.fatigue_window_min_factor, fatigue)
@@ -131,7 +136,7 @@ func _end_phase() -> void:
 				chained_strides += 1
 				_set_phase(Phase.STRIDING, stride_duration())
 			else:
-				_set_phase(Phase.LATE, config.late_grace)
+				_set_phase(Phase.LATE, late_grace())
 		Phase.LATE:
 			_set_phase(Phase.STUMBLING, config.stumble_duration)
 		Phase.STUMBLING:

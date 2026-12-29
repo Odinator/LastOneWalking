@@ -44,6 +44,8 @@ extends Resource
 @export var fatigue_build_time: float = 600.0
 ## Stride duration factor at full fatigue (1.0 at none). Strides get shorter, so the tempo speeds up.
 @export_range(0.1, 1.0) var fatigue_duration_min_factor: float = 0.6
+## Late grace factor at full fatigue (1.0 at none). Shrinking grace makes a steady fixed-interval macro stumble.
+@export_range(0.0, 1.0) var fatigue_late_grace_min_factor: float = 0.2
 ## Timing window factor at full fatigue (1.0 at none).
 @export_range(0.1, 1.0) var fatigue_window_min_factor: float = 0.5
 
